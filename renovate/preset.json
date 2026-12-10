@@ -1,0 +1,33 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Preset común de las webs Astro de MiWebPymes. En cada web: { \"extends\": [\"github>javierramirezg/astro-nucleo//renovate/preset\"] }",
+  "extends": ["config:recommended", ":dependencyDashboard"],
+  "timezone": "Europe/Madrid",
+  "schedule": ["* * * * 1"],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "rangeStrategy": "pin",
+  "automerge": false,
+  "platformAutomerge": false,
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 5,
+  "labels": ["dependencias"],
+  "lockFileMaintenance": { "enabled": false },
+  "packageRules": [
+    {
+      "description": "Astro, sus integraciones, Tailwind y el núcleo van juntos: se prueban y se aprueban en un solo PR.",
+      "groupName": "astro y núcleo",
+      "matchPackageNames": ["astro", "@astrojs/**", "tailwindcss", "@tailwindcss/**", "@miwebpymes/nucleo"]
+    },
+    {
+      "description": "El núcleo se publica con etiquetas vX.Y.Z en GitHub; sin espera mínima (lo publicamos nosotros).",
+      "matchPackageNames": ["@miwebpymes/nucleo"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Node se fija en engines (24.x) y .nvmrc a mano: Renovate no lo toca.",
+      "matchDepTypes": ["engines"],
+      "enabled": false
+    }
+  ]
+}
