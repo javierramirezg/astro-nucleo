@@ -1,0 +1,10 @@
+---
+/** Datos estructurados: un <script type="application/ld+json"> con el objeto recibido. */
+interface Props {
+  data: Record<string, unknown>;
+}
+// "<" escapado: un texto con "</script>" no puede cerrar la etiqueta antes de tiempo.
+const json = JSON.stringify(Astro.props.data).replace(/</g, "\\u003c");
+---
+
+<script type="application/ld+json" set:html={json} />

@@ -1,0 +1,133 @@
+---
+/**
+ * Layout raíz del núcleo: el documento HTML con todo el SEO técnico.
+ *
+ *   <head>: title, description, robots, canonical, hreflang, Open Graph/Twitter,
+ *           fuentes autoalojadas (precargadas), JSON-LD @graph y GTM con Consent Mode
+ *           (solo con permiso). Slot "head" para lo propio de la web.
+ *   <body>: enlace "saltar al contenido", slot "cabecera", <main id="contenido"> con
+ *           el contenido, slot "pie" y el aviso de cookies.
+ *
+ * Cada web lo envuelve en su propio Base.astro (cabecera, pie, CSS global):
+ *
+ *   <BaseNucleo {...Astro.props} urlCookies="/cookies/" negocioExtra={sectorExtra(lang)}>
+ *     <Header slot="cabecera" lang={lang} />
+ *     <slot />
+ *     <Footer slot="pie" lang={lang} />
+ *   </BaseNucleo>
+ */
+import { Font, getImage } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import { brief } from "virtual:nucleo/config";
+import SeoHead from "./SeoHead.astro";
+import JsonLd from "./JsonLd.astro";
+import Analytics from "./Analytics.astro";
+import CookieConsent from "./CookieConsent.astro";
+import { LOCALES, UI_NUCLEO, type Lang } from "../lib/i18n.ts";
+import { abs } from "../lib/url.ts";
+import { esquema, type Node } from "../lib/schema.ts";
+import { grafoPagina } from "../lib/schemaorg.ts";
+
+export interface Props {
+  lang: Lang;
+  /** Título de la página. Si no incluye el nombre comercial, se añade « | Nombre». */
+  title: string;
+  description: string;
+  /** Rutas equivalentes en cada idioma (hreflang y selector de idioma). */
+  alternates?: Partial<Record<Lang, string>>;
+  /** Imagen para compartir: importada (se recorta a 1200×630) o ruta pública. Por defecto /og.jpg. */
+  image?: ImageMetadata | string;
+  imageAlt?: string;
+  ogType?: "website" | "article" | "profile";
+  noindex?: boolean;
+  /** Nodos schema.org de la página (breadcrumbNode, faqNode, articleNode…). */
+  schema?: Node[];
+  /** Tipo de la página en schema.org (WebPage, AboutPage, ContactPage, CollectionPage…). */
+  pageType?: string;
+  /** Propiedades extra del nodo del negocio que aporta el sector. */
+  negocioExtra?: Node;
+  /** Ruta de la política de cookies (enlace del aviso). */
+  urlCookies?: string;
+  /** Clases del <html> (p. ej. "dark") y del <body>. */
+  htmlClass?: string;
+  class?: string;
+}
+
+const {
+  lang,
+  title,
+  description,
+  alternates = {},
+  image = "/og.jpg",
+  imageAlt = brief.business.name,
+  ogType = "website",
+  noindex = false,
+  schema = [],
+  pageType = "WebPage",
+  negocioExtra,
+  urlCookies,
+  htmlClass,
+  class: bodyClass,
+} = Astro.props;
+
+const nombre = brief.business.name;
+const fullTitle = title.includes(nombre) ? title : `${title}${brief.seo.title_separator}${nombre}`;
+const path = Astro.url.pathname;
+const canonical = abs(path, brief.business.domain);
+
+let ogUrl: string;
+if (typeof image === "string") ogUrl = abs(image, brief.business.domain);
+else {
+  const og = await getImage({ src: image, width: 1200, height: 630, fit: "cover", format: "jpg", quality: 78 });
+  ogUrl = abs(og.src, brief.business.domain);
+}
+
+const grafo = grafoPagina(esquema, {
+  lang,
+  canonical,
+  titulo: fullTitle,
+  descripcion: description,
+  imagen: ogUrl,
+  pageType,
+  nodos: schema,
+  ...(negocioExtra ? { negocioExtra } : {}),
+});
+---
+
+<!doctype html>
+<html lang={LOCALES[lang].htmlLang} dir="ltr" class={htmlClass}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <SeoHead
+      lang={lang}
+      title={fullTitle}
+      description={description}
+      path={path}
+      alternates={alternates}
+      image={ogUrl}
+      imageAlt={imageAlt}
+      ogType={ogType}
+      noindex={noindex}
+    />
+    <script is:inline>document.documentElement.classList.add("js")</script>
+    <Font cssVariable="--fuente-titulos" preload />
+    <Font cssVariable="--fuente-texto" preload />
+    <JsonLd data={grafo} />
+    <Analytics />
+    <slot name="head" />
+  </head>
+  <body class={bodyClass}>
+    <a
+      href="#contenido"
+      class="sr-only fixed top-3 left-3 z-[100] rounded-md bg-surface-inverse px-4 py-3 text-on-inverse focus:not-sr-only focus-visible:outline-2 focus-visible:outline-ring"
+      >{UI_NUCLEO[lang].saltar}</a
+    >
+    <slot name="cabecera" />
+    <main id="contenido">
+      <slot />
+    </main>
+    <slot name="pie" />
+    <CookieConsent lang={lang} urlCookies={urlCookies} />
+  </body>
+</html>

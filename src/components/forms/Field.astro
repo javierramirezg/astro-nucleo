@@ -1,0 +1,56 @@
+---
+/**
+ * Campo de formulario accesible: etiqueta, ayuda, error en línea y aria-describedby.
+ * as="input" | "textarea" | "select" (las <option> van en el slot).
+ * Solo tokens semánticos; `class` va al contenedor y `controlClass` al control.
+ * Para teléfonos, usa pattern={PATRON_TELEFONO} (lib/forms).
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = {
+  label: string;
+  name: string;
+  as?: "input" | "textarea" | "select";
+  hint?: string;
+  /** Texto "opcional" que se añade a la etiqueta. */
+  optional?: string;
+  class?: string;
+  controlClass?: string;
+  rows?: number;
+} & Omit<HTMLAttributes<"input">, "name" | "class">;
+
+const { label, name, as = "input", hint, optional, class: cls, controlClass, id = `f-${name}`, ...attrs } = Astro.props;
+const described = [hint && `${id}-hint`, `${id}-error`].filter(Boolean).join(" ");
+const control = [
+  "w-full rounded-md border border-line bg-surface px-3 py-2.5 text-on-surface-strong placeholder:text-on-surface-muted",
+  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-[invalid=true]:border-danger",
+  controlClass,
+];
+const resto = attrs as Record<string, unknown>;
+---
+
+<div class:list={["campo grid gap-1.5", cls]} data-campo>
+  <label for={id} class="text-sm font-medium text-on-surface-strong">
+    {label}
+    {optional && <span class="font-normal text-on-surface-muted"> · {optional}</span>}
+  </label>
+  {
+    as === "select" ? (
+      <select id={id} name={name} class:list={control} aria-describedby={described} data-label={label} {...resto}>
+        <slot />
+      </select>
+    ) : as === "textarea" ? (
+      <textarea id={id} name={name} class:list={control} aria-describedby={described} data-label={label} {...resto} />
+    ) : (
+      <input id={id} name={name} class:list={control} aria-describedby={described} data-label={label} {...resto} />
+    )
+  }
+  {
+    hint && (
+      <p id={`${id}-hint`} class="text-sm text-on-surface-muted">
+        {hint}
+      </p>
+    )
+  }
+  <p id={`${id}-error`} class="campo-error text-sm text-danger-ink" data-campo-error aria-live="polite"></p>
+</div>

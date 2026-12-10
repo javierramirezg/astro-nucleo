@@ -1,0 +1,172 @@
+---
+/**
+ * Aviso de cookies + Consent Mode v2, conforme a la guía de la AEPD:
+ * - "Aceptar todo" y "Rechazar todo" con la misma relevancia, en la primera capa.
+ * - Configuración por categorías (analítica / publicidad) en la segunda capa.
+ * - Se vuelve a abrir desde cualquier botón [data-cookie-prefs] (normalmente en el pie).
+ * La clave y la versión de lo guardado están en lib/consent.ts.
+ *
+ * Solo usa tokens semánticos (bg-surface-raised, text-on-surface, border-line…);
+ * `class` añade o cambia clases del panel.
+ */
+import { brief } from "virtual:nucleo/config";
+import type { Lang } from "../lib/i18n.ts";
+
+interface Props {
+  lang: Lang;
+  /** Ruta de la política de cookies. */
+  urlCookies?: string;
+  class?: string;
+}
+const { lang, urlCookies, class: cls } = Astro.props;
+// Con GTM hay cookies que pedir; en la demo se enseña igualmente el aviso.
+const enabled = Boolean(brief.integrations.gtm_id) || brief.demo.enabled;
+const txt =
+  lang === "es"
+    ? {
+        title: "Tu privacidad",
+        body: "Usamos cookies técnicas necesarias. Con tu permiso, también cookies de analítica (medir visitas) y de publicidad (medir y personalizar anuncios).",
+        more: "Política de cookies",
+        accept: "Aceptar todo",
+        reject: "Rechazar todo",
+        settings: "Configurar",
+        save: "Guardar selección",
+        necessary: "Necesarias",
+        necessaryInfo: "Imprescindibles para que la web funcione. Siempre activas.",
+        analytics: "Analítica",
+        analyticsInfo: "Nos dicen cuántas personas visitan la web y qué páginas usan.",
+        ads: "Publicidad",
+        adsInfo: "Miden y personalizan los anuncios que ves en otras webs.",
+      }
+    : {
+        title: "Your privacy",
+        body: "We use necessary technical cookies. With your permission, also analytics cookies (to measure visits) and advertising cookies (to measure and personalise ads).",
+        more: "Cookie policy",
+        accept: "Accept all",
+        reject: "Reject all",
+        settings: "Settings",
+        save: "Save choices",
+        necessary: "Necessary",
+        necessaryInfo: "Required for the site to work. Always on.",
+        analytics: "Analytics",
+        analyticsInfo: "Tell us how many people visit the site and which pages they use.",
+        ads: "Advertising",
+        adsInfo: "Measure and personalise the ads you see on other sites.",
+      };
+const boton =
+  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-on-surface-strong transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+---
+
+{
+  enabled && (
+    <section
+      id="cookies"
+      aria-labelledby="cookies-titulo"
+      class:list={[
+        "fixed inset-x-3 bottom-3 z-[60] max-w-md rounded-lg border border-line bg-surface-raised p-5 text-on-surface shadow-lg sm:bottom-5 sm:left-5",
+        cls,
+      ]}
+      hidden
+    >
+      <h2 id="cookies-titulo" class="font-heading text-xl text-on-surface-strong">
+        {txt.title}
+      </h2>
+      <p class="mt-2 text-sm leading-relaxed">
+        {txt.body}{" "}
+        {urlCookies && (
+          <a href={urlCookies} class="text-brand-ink underline">
+            {txt.more}
+          </a>
+        )}
+      </p>
+      <fieldset data-cookie-panel class="mt-4 space-y-3 text-sm" hidden>
+        <legend class="sr-only">{txt.settings}</legend>
+        <label class="flex items-start gap-3">
+          <input type="checkbox" checked disabled class="mt-1 size-4 accent-brand" />
+          <span>
+            <strong class="text-on-surface-strong">{txt.necessary}</strong>. {txt.necessaryInfo}
+          </span>
+        </label>
+        <label class="flex items-start gap-3">
+          <input type="checkbox" name="analytics" class="mt-1 size-4 accent-brand" />
+          <span>
+            <strong class="text-on-surface-strong">{txt.analytics}</strong>. {txt.analyticsInfo}
+          </span>
+        </label>
+        <label class="flex items-start gap-3">
+          <input type="checkbox" name="ads" class="mt-1 size-4 accent-brand" />
+          <span>
+            <strong class="text-on-surface-strong">{txt.ads}</strong>. {txt.adsInfo}
+          </span>
+        </label>
+        <button type="button" data-consent="save" class:list={[boton, "w-full"]}>
+          {txt.save}
+        </button>
+      </fieldset>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <button type="button" data-consent="all" class={boton}>
+          {txt.accept}
+        </button>
+        <button type="button" data-consent="none" class={boton}>
+          {txt.reject}
+        </button>
+        <button type="button" data-consent="settings" aria-expanded="false" class="col-span-2 cursor-pointer text-sm text-on-surface underline">
+          {txt.settings}
+        </button>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  import { crearEleccion, estadosConsentMode, guardarEleccion, hayPermiso, leerEleccion, type Eleccion } from "../lib/consent.ts";
+
+  const box = document.getElementById("cookies");
+  if (box) {
+    const almacen = (() => {
+      try {
+        return window.localStorage;
+      } catch {
+        return null;
+      }
+    })();
+    let stored: Eleccion | null = leerEleccion(almacen);
+    const panel = box.querySelector<HTMLFieldSetElement>("[data-cookie-panel]")!;
+    const settingsBtn = box.querySelector<HTMLButtonElement>('[data-consent="settings"]')!;
+    const check = (name: string) => box.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+    const show = () => {
+      check("analytics").checked = Boolean(stored?.analytics);
+      check("ads").checked = Boolean(stored?.ads);
+      box.hidden = false;
+    };
+    // Se muestra tras la primera pintura para no competir con el LCP.
+    if (!stored) requestAnimationFrame(() => setTimeout(show, 1200));
+
+    const save = (analytics: boolean, ads: boolean) => {
+      stored = crearEleccion(analytics, ads);
+      guardarEleccion(almacen, stored);
+      const estados = estadosConsentMode(stored);
+      const w = window as unknown as { gtag?: (...a: unknown[]) => void; dataLayer?: unknown[]; __cargarGTM?: () => void };
+      w.gtag?.("consent", "update", estados);
+      if (hayPermiso(stored)) w.__cargarGTM?.();
+      w.dataLayer?.push({ event: "consent_update", consent_analytics: estados.analytics_storage, consent_ads: estados.ad_storage });
+      box.hidden = true;
+      panel.hidden = true;
+      settingsBtn.setAttribute("aria-expanded", "false");
+    };
+
+    box.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-consent]");
+      if (!btn) return;
+      const action = btn.dataset.consent;
+      if (action === "all") save(true, true);
+      else if (action === "none") save(false, false);
+      else if (action === "save") save(check("analytics").checked, check("ads").checked);
+      else if (action === "settings") {
+        panel.hidden = !panel.hidden;
+        settingsBtn.setAttribute("aria-expanded", String(!panel.hidden));
+      }
+    });
+    document.querySelectorAll("[data-cookie-prefs]").forEach((b) => b.addEventListener("click", show));
+  }
+</script>

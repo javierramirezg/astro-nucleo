@@ -1,0 +1,50 @@
+---
+/**
+ * Google Tag Manager con Consent Mode v2:
+ * - todo denegado por defecto; se actualiza con la elección guardada;
+ * - GTM solo se descarga con permiso (analítica o publicidad) y en la primera
+ *   interacción, para no penalizar LCP/TBT. Sin permiso no se carga nada de Google;
+ * - el aviso de cookies llama a window.__cargarGTM() al aceptar.
+ * Sin gtm_id en el brief no pinta nada.
+ */
+import { brief } from "virtual:nucleo/config";
+import { CLAVE_CONSENTIMIENTO, VERSION_CONSENTIMIENTO, CONSENT_MODE_POR_DEFECTO } from "../lib/consent.ts";
+
+interface Props {
+  /** Sobrescribe el ID del brief (p. ej. en una vista previa). */
+  gtmId?: string | null;
+}
+const gtmId = Astro.props.gtmId === undefined ? brief.integrations.gtm_id : Astro.props.gtmId;
+const clave = CLAVE_CONSENTIMIENTO;
+const version = VERSION_CONSENTIMIENTO;
+const porDefecto = CONSENT_MODE_POR_DEFECTO;
+---
+
+{
+  gtmId && (
+    <script is:inline define:vars={{ gtmId, clave, version, porDefecto }}>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag("consent", "default", porDefecto);
+      var permiso = false;
+      try {
+        var c = JSON.parse(localStorage.getItem(clave) || "null");
+        if (c && c.v === version) {
+          var a = c.analytics ? "granted" : "denied", p = c.ads ? "granted" : "denied";
+          gtag("consent", "update", { analytics_storage: a, ad_storage: p, ad_user_data: p, ad_personalization: p });
+          permiso = Boolean(c.analytics || c.ads);
+        }
+      } catch (e) {}
+      dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+      var cargado = false;
+      function cargarGTM() {
+        if (cargado) return; cargado = true;
+        var s = document.createElement("script"); s.async = true;
+        s.src = "https://www.googletagmanager.com/gtm.js?id=" + gtmId;
+        document.head.appendChild(s);
+      }
+      window.__cargarGTM = cargarGTM;
+      if (permiso) ["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (e) { addEventListener(e, cargarGTM, { once: true, passive: true }); });
+    </script>
+  )
+}
