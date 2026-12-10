@@ -1,0 +1,32 @@
+---
+/** Layout de la web: envuelve BaseNucleo con la cabecera, el pie y el CSS propios. */
+import "../styles/global.css";
+import BaseNucleo, { type Props as PropsNucleo } from "@miwebpymes/nucleo/components/BaseNucleo.astro";
+import { site } from "../config/site";
+
+type Props = PropsNucleo;
+const props = Astro.props;
+const { lang, alternates = {} } = props;
+const otro = lang === "es" ? "en" : "es";
+const enlaceOtro = alternates[otro] ?? site.rutas.inicio[otro];
+const t = (es: string, en: string) => (lang === "es" ? es : en);
+---
+
+<BaseNucleo {...props} urlCookies={`${site.rutas.legal[lang]}#cookies`} negocioExtra={{ medicalSpecialty: ["Physiotherapy"] }} class="min-h-dvh">
+  <header slot="cabecera" class="border-b border-line bg-surface-raised">
+    <nav class="mx-auto flex max-w-(--container-site) items-center gap-6 p-4" aria-label={t("Navegación principal", "Main navigation")}>
+      <a href={site.rutas.inicio[lang]} class="font-heading text-xl text-on-surface-strong">{site.business.name}</a>
+      <a href={site.rutas.blog[lang]} class="text-brand-ink">Blog</a>
+      <a href={site.rutas.contacto[lang]} class="text-brand-ink">{t("Contacto", "Contact")}</a>
+      <a href={enlaceOtro} hreflang={otro} lang={otro} class="ml-auto text-sm">{otro.toUpperCase()}</a>
+    </nav>
+  </header>
+  <div class="mx-auto max-w-(--container-site) p-4">
+    <slot />
+  </div>
+  <footer slot="pie" class="mt-16 border-t border-line p-4 text-sm text-on-surface-muted">
+    <a href={site.rutas.legal[lang]}>{t("Aviso legal", "Legal notice")}</a> ·
+    <button type="button" data-cookie-prefs class="cursor-pointer underline">{t("Preferencias de cookies", "Cookie preferences")}</button>
+    {site.demo.enabled && <p class="mt-2">{t("Web de prueba: todos los datos son ficticios.", "Test website: all data is fictitious.")}</p>}
+  </footer>
+</BaseNucleo>

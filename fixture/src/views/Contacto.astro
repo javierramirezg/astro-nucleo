@@ -1,0 +1,51 @@
+---
+/** Contacto: formulario "contacto" del brief con los componentes y la lógica del núcleo. */
+import Base from "../layouts/Base.astro";
+import Field from "@miwebpymes/nucleo/components/forms/Field.astro";
+import FormMessages from "@miwebpymes/nucleo/components/forms/FormMessages.astro";
+import type { Lang } from "@miwebpymes/nucleo/brief";
+import { atributosFormulario, configFormularios, PATRON_TELEFONO } from "@miwebpymes/nucleo/lib/forms";
+import { formMsgs } from "@miwebpymes/nucleo/lib/formMessages";
+import { site } from "../config/site";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const es = lang === "es";
+const form = atributosFormulario(configFormularios(site), "contacto", lang);
+---
+
+<Base
+  lang={lang}
+  title={es ? "Contacto y cita previa" : "Contact and appointments"}
+  description={es
+    ? "Escríbenos para pedir cita o resolver dudas. Te respondemos en horario del centro, normalmente en menos de un día laborable."
+    : "Write to us to book a session or ask a question. We reply during opening hours, usually within one working day."}
+  alternates={site.rutas.contacto}
+  pageType="ContactPage"
+>
+  <h1 class="text-h1">{es ? "Contacto" : "Contact"}</h1>
+  <form data-form="contacto" data-success="contacto-ok" action={form.action} method="post" class="mt-8 grid max-w-xl gap-6" data-msgs={JSON.stringify(formMsgs(lang))}>
+    {Object.entries(form.ocultos).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
+    <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    <Field as="select" label={es ? "Motivo" : "Reason"} name="motivo" data-preselect="motivo" required>
+      <option value="">{es ? "Elige una opción" : "Choose an option"}</option>
+      <option value="cita">{es ? "Pedir cita" : "Book a session"}</option>
+      <option value="dudas">{es ? "Dudas" : "Questions"}</option>
+    </Field>
+    <Field label={es ? "Nombre" : "Name"} name="nombre" autocomplete="name" required maxlength={120} />
+    <Field label={es ? "Teléfono" : "Phone"} name="telefono" type="tel" autocomplete="tel" inputmode="tel" required pattern={PATRON_TELEFONO} />
+    <Field label="Email" name="email" type="email" autocomplete="email" required maxlength={200} />
+    <Field label={es ? "Fecha preferida" : "Preferred date"} name="fecha" type="date" data-min-hoy optional={es ? "opcional" : "optional"} />
+    <Field as="textarea" label={es ? "Mensaje" : "Message"} name="mensaje" rows={4} maxlength={2000} optional={es ? "opcional" : "optional"} />
+    <FormMessages lang={lang} />
+    <button type="submit" class="justify-self-start rounded-md bg-brand px-5 py-3 text-on-brand hover:bg-brand-hover">{es ? "Enviar" : "Send"}</button>
+  </form>
+  <FormMessages lang={lang} success id="contacto-ok" />
+</Base>
+
+<script>
+  import { initForms } from "@miwebpymes/nucleo/client/forms";
+  initForms();
+</script>

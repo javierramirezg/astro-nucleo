@@ -1,0 +1,28 @@
+{
+  "name": "nucleo-fixture",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Web mínima de prueba del núcleo (es/en): portada, página legal, entrada de blog y formulario. Datos ficticios.",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "marca": "nucleo marca",
+    "vercel": "nucleo vercel",
+    "check": "astro check && nucleo marca --check && nucleo vercel --check",
+    "build": "astro build",
+    "verificar": "nucleo verificar --strict"
+  },
+  "dependencies": {
+    "@miwebpymes/nucleo": "workspace:*",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.4.14",
+    "tailwindcss": "4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "6.0.3"
+  }
+}

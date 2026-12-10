@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@import "./marca.css";
+
+body {
+  font-family: var(--font-body);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  color: var(--color-on-surface-strong);
+}

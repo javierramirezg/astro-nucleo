@@ -1,0 +1,27 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import type { Lang } from "@miwebpymes/nucleo/brief";
+import { site } from "../config/site";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const posts = await getCollection("blog", (p) => p.id.startsWith(`${lang}/`));
+---
+
+<Base
+  lang={lang}
+  title={lang === "es" ? "Blog de fisioterapia" : "Physiotherapy blog"}
+  description={lang === "es"
+    ? "Consejos de fisioterapia para cuidar la espalda y volver a moverte sin dolor. Artículos de ejemplo de la web de prueba."
+    : "Physiotherapy tips to look after your back and move again without pain. Sample articles from the test website."}
+  alternates={site.rutas.blog}
+  pageType="CollectionPage"
+>
+  <h1 class="text-h1">Blog</h1>
+  <ul class="mt-6">
+    {posts.map((p) => <li><a class="text-brand-ink underline" href={`${site.rutas.blog[lang]}${p.data.slug}/`}>{p.data.title}</a></li>)}
+  </ul>
+</Base>

@@ -1,0 +1,152 @@
+/**
+ * GENERADO por `nucleo marca` desde brand/brief.json. No editar a mano.
+ * huella: d60fa1c0d6cb097a
+ */
+
+/* Los componentes del núcleo usan estas mismas utilidades: Tailwind tiene que verlos. */
+@source "../../node_modules/@miwebpymes/nucleo/src";
+
+@theme {
+  /* ── Color (modo claro) ── */
+  --color-surface: oklch(98.21% 0.0042 197.1);
+  --color-surface-raised: oklch(95.71% 0.0096 189.1);
+  --color-surface-sunken: oklch(93.65% 0.013 185.1);
+  --color-surface-inverse: oklch(19.97% 0.0134 187.6);
+  --color-on-surface: oklch(45.97% 0.0163 190.9);
+  --color-on-surface-strong: oklch(23.96% 0.0182 190);
+  --color-on-surface-muted: oklch(55.21% 0.0145 190.7);
+  --color-on-inverse: oklch(97.01% 0.0043 197.1);
+  --color-on-inverse-muted: oklch(70.09% 0.0069 197);
+  --color-brand: oklch(44.41% 0.0642 189.3);
+  --color-brand-hover: oklch(38.37% 0.0639 190.3);
+  --color-brand-subtle: oklch(95.02% 0.0234 186.9);
+  --color-brand-ink: oklch(44.41% 0.0642 189.3);
+  --color-on-brand: oklch(100% 0 0);
+  --color-accent: oklch(68.78% 0.1331 35.8);
+  --color-accent-hover: oklch(62.78% 0.1323 36.2);
+  --color-accent-subtle: oklch(95.01% 0.0255 35.7);
+  --color-accent-ink: oklch(56.71% 0.1332 35.4);
+  --color-on-accent: oklch(0% 0 0);
+  --color-line: oklch(88.57% 0.0163 187.3);
+  --color-line-strong: oklch(79.98% 0.0155 191.7);
+  --color-ring: oklch(44.41% 0.0642 189.3);
+  --color-shadow: oklch(23.96% 0.0182 190);
+  --color-success: oklch(61.94% 0.1593 152.1);
+  --color-success-subtle: oklch(95.05% 0.0504 151.4);
+  --color-success-ink: oklch(52.54% 0.1378 152.2);
+  --color-on-success: oklch(0% 0 0);
+  --color-warning: oklch(74.92% 0.1562 78);
+  --color-warning-subtle: oklch(95.08% 0.0433 78.5);
+  --color-warning-ink: oklch(54.35% 0.1131 78.4);
+  --color-on-warning: oklch(0% 0 0);
+  --color-danger: oklch(57.93% 0.2 26.9);
+  --color-danger-subtle: oklch(95.09% 0.0245 26.9);
+  --color-danger-ink: oklch(57.93% 0.2 26.9);
+  --color-on-danger: oklch(100% 0 0);
+  --color-info: oklch(62.09% 0.149 244.6);
+  --color-info-subtle: oklch(95.04% 0.0254 244.4);
+  --color-info-ink: oklch(54.28% 0.1355 244.6);
+  --color-on-info: oklch(0% 0 0);
+
+  /* ── Tipografía ── */
+  --text-base: 16px;
+  --text-base-sm: 15.00px;
+  --text-h6: 1.2000rem;
+  --text-h6-sm: 1.0200rem;
+  --text-h5: 1.4400rem;
+  --text-h5-sm: 1.2240rem;
+  --text-h4: 1.7280rem;
+  --text-h4-sm: 1.4688rem;
+  --text-h3: 2.0736rem;
+  --text-h3-sm: 1.7626rem;
+  --text-h2: 2.4883rem;
+  --text-h2-sm: 1.7916rem;
+  --text-h1: 2.9860rem;
+  --text-h1-sm: 2.1499rem;
+
+  /* ── Forma ── */
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 18px;
+  --radius-full: 9999px;
+
+  /* ── Elevación ── */
+  --shadow-sm: 0 1px 2px 0px color-mix(in oklab, var(--color-shadow) calc(var(--shadow-alpha) * 75%), transparent);
+  --shadow-md: 0 4px 12px -2px color-mix(in oklab, var(--color-shadow) calc(var(--shadow-alpha) * 100%), transparent);
+  --shadow-lg: 0 12px 32px -8px color-mix(in oklab, var(--color-shadow) calc(var(--shadow-alpha) * 160%), transparent);
+
+  /* ── Layout y movimiento ── */
+  --container-site: 1320px;
+  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Fuentes: las variables las define <Font> de Astro (integración nucleo). */
+@theme inline {
+  --font-heading: var(--fuente-titulos);
+  --font-body: var(--fuente-texto);
+}
+
+:root {
+  color-scheme: light;
+  --shadow-alpha: 0.08;
+  --space-section: 4.5rem;
+  --space-section-lg: 7rem;
+  --space-section-sm: 3rem;
+  --space-section-sm-lg: 4.5rem;
+  --space-gap: 2rem;
+  --border-width: 1px;
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+}
+
+/* Modo oscuro: los tokens cambian de VALOR, nunca de nombre. */
+.dark {
+  color-scheme: dark;
+  --shadow-alpha: 0.44;
+  --color-surface: oklch(18.41% 0.0106 196.3);
+  --color-surface-raised: oklch(23.52% 0.0117 187.1);
+  --color-surface-sunken: oklch(15.19% 0.0102 184.2);
+  --color-surface-inverse: oklch(95.11% 0.0055 183);
+  --color-on-surface: oklch(78% 0.0123 190.4);
+  --color-on-surface-strong: oklch(96.94% 0.0053 197.1);
+  --color-on-surface-muted: oklch(62.9% 0.0106 188.9);
+  --color-on-inverse: oklch(22.07% 0.0145 188.5);
+  --color-on-inverse-muted: oklch(47.73% 0.0113 188.7);
+  --color-brand: oklch(68.07% 0.0557 188.4);
+  --color-brand-hover: oklch(74.1% 0.0561 188.7);
+  --color-brand-subtle: oklch(27.08% 0.0206 185.7);
+  --color-brand-ink: oklch(68.07% 0.0557 188.4);
+  --color-on-brand: oklch(0% 0 0);
+  --color-accent: oklch(68.77% 0.1139 36.2);
+  --color-accent-hover: oklch(74.79% 0.113 36.6);
+  --color-accent-subtle: oklch(26.92% 0.0394 34.8);
+  --color-accent-ink: oklch(68.77% 0.1139 36.2);
+  --color-line: oklch(30.12% 0.0112 187.4);
+  --color-line-strong: oklch(40.07% 0.0118 188.6);
+  --color-ring: oklch(68.07% 0.0557 188.4);
+  --color-shadow: oklch(0% 0 0);
+  --color-success: oklch(69.96% 0.1357 151.9);
+  --color-success-subtle: oklch(27.04% 0.0466 152.1);
+  --color-success-ink: oklch(69.96% 0.1357 151.9);
+  --color-warning: oklch(75.05% 0.1359 77.9);
+  --color-warning-subtle: oklch(26.94% 0.0479 78);
+  --color-warning-ink: oklch(75.05% 0.1359 77.9);
+  --color-danger: oklch(69.96% 0.1705 27);
+  --color-danger-subtle: oklch(26.92% 0.0494 26.6);
+  --color-danger-ink: oklch(69.96% 0.1705 27);
+  --color-on-danger: oklch(0% 0 0);
+  --color-info: oklch(70.1% 0.1269 244.8);
+  --color-info-subtle: oklch(27.16% 0.0445 244.1);
+  --color-info-ink: oklch(70.1% 0.1269 244.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}

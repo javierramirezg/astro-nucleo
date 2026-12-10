@@ -1,0 +1,36 @@
+---
+import { getCollection, render, type CollectionEntry } from "astro:content";
+import Base from "../layouts/Base.astro";
+import type { Lang } from "@miwebpymes/nucleo/brief";
+import { articleNode, breadcrumbNode } from "@miwebpymes/nucleo/lib/schema";
+import { site } from "../config/site";
+
+interface Props {
+  post: CollectionEntry<"blog">;
+}
+const { post } = Astro.props;
+const lang = post.id.split("/")[0] as Lang;
+const clave = post.id.split("/")[1];
+const url = (p: CollectionEntry<"blog">, l: Lang) => `${site.rutas.blog[l]}${p.data.slug}/`;
+const alternates: Partial<Record<Lang, string>> = {};
+for (const p of await getCollection("blog", (p) => p.id.endsWith(`/${clave}`))) alternates[p.id.split("/")[0] as Lang] = url(p, p.id.split("/")[0] as Lang);
+const { Content } = await render(post);
+---
+
+<Base
+  lang={lang}
+  title={post.data.title}
+  description={post.data.description}
+  alternates={alternates}
+  ogType="article"
+  pageType="WebPage"
+  schema={[
+    breadcrumbNode([{ name: "Blog", url: site.rutas.blog[lang] }, { name: post.data.title, url: url(post, lang) }]),
+    articleNode({ url: url(post, lang), title: post.data.title, description: post.data.description, date: post.data.date, lang }),
+  ]}
+>
+  <article class="max-w-prose">
+    <h1 class="text-h1">{post.data.title}</h1>
+    <Content />
+  </article>
+</Base>

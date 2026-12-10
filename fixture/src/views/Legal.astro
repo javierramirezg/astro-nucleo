@@ -1,0 +1,30 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../layouts/Base.astro";
+import type { Lang } from "@miwebpymes/nucleo/brief";
+import { breadcrumbNode } from "@miwebpymes/nucleo/lib/schema";
+import { site } from "../config/site";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const [pagina] = await getCollection("paginas", (p) => p.id === `${lang}/aviso-legal`);
+if (!pagina) throw new Error("Falta la página legal");
+const { Content } = await render(pagina);
+---
+
+<Base
+  lang={lang}
+  title={pagina.data.title}
+  description={pagina.data.description}
+  alternates={site.rutas.legal}
+  schema={[breadcrumbNode([{ name: lang === "es" ? "Inicio" : "Home", url: site.rutas.inicio[lang] }, { name: pagina.data.title, url: site.rutas.legal[lang] }])]}
+>
+  <h1 class="text-h1">{pagina.data.title}</h1>
+  <div class="mt-6 max-w-prose"><Content /></div>
+  <dl class="mt-8 text-sm">
+    <dt>{lang === "es" ? "Titular" : "Owner"}</dt><dd>{site.business.legal.company} · {site.business.legal.tax_id}</dd>
+    {Object.entries(site.business.legal.extra).map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}
+  </dl>
+</Base>
