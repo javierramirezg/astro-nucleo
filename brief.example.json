@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "idiomas": ["es", "en"],
+  "business": {
+    "name": "Brisa",
+    "legal_name": "Brisa Fisioterapia, S.L. (ficticia)",
+    "domain": "https://fisio-brisa.example",
+    "schema_type": "MedicalClinic",
+    "sector": { "es": "centro de fisioterapia", "en": "physiotherapy centre" },
+    "claim": { "es": "Fisioterapia que te devuelve a lo tuyo", "en": "Physiotherapy that gets you back to what you love" },
+    "description": {
+      "es": "Centro de fisioterapia en Valencia: lesiones deportivas, dolor de espalda y rehabilitación tras cirugía, con sesiones individuales de una hora.",
+      "en": "Physiotherapy centre in Valencia: sports injuries, back pain and post-surgery rehabilitation, with one-hour individual sessions."
+    },
+    "price_range": "€€",
+    "founded": "2015",
+    "contact": {
+      "email": "hola@fisio-brisa.example",
+      "phone": "+34 960 000 000",
+      "phone_display": "960 000 000",
+      "whatsapp": "34600000000"
+    },
+    "locations": [
+      {
+        "street": "Calle Ejemplo, 1",
+        "postal_code": "46001",
+        "city": "Valencia",
+        "region": "Comunitat Valenciana",
+        "country": "ES",
+        "neighbourhood": { "es": "Ciutat Vella", "en": "Ciutat Vella" },
+        "geo": { "lat": 39.4699, "lng": -0.3763 }
+      }
+    ],
+    "hours": [
+      { "days": ["Monday", "Tuesday", "Wednesday", "Thursday"], "opens": "09:00", "closes": "20:00" },
+      { "days": ["Friday"], "opens": "09:00", "closes": "15:00" }
+    ],
+    "hours_note": { "es": "Con cita previa", "en": "By appointment" },
+    "legal": {
+      "company": "Brisa Fisioterapia, S.L. (ficticia)",
+      "tax_id": "B00000000",
+      "registry": { "es": "Datos registrales ficticios.", "en": "Fictitious registry data." },
+      "extra": { "Registro sanitario": "CS0000 (ficticio)" }
+    },
+    "social": { "instagram": "https://www.instagram.com/", "facebook": "" }
+  },
+  "brand": {
+    "colors": { "primary": "#1f5f5b", "secondary": "#e07a5f" },
+    "fonts": {
+      "headings": { "family": "Fraunces", "provider": "google", "weights": [600], "fallbacks": ["Georgia", "serif"] },
+      "body": { "family": "Public Sans", "provider": "google", "weights": ["400 600"], "fallbacks": ["system-ui", "sans-serif"] }
+    },
+    "shape": { "radius": "soft", "density": "comfortable", "elevation": "soft", "contrast": "normal" },
+    "motion": { "intensity": "subtle" },
+    "dark_mode": "class"
+  },
+  "seo": {
+    "index": true,
+    "noindex_permitido": [],
+    "excluir_sitemap": []
+  },
+  "integrations": { "gtm_id": null },
+  "forms": {
+    "provider": "web3forms",
+    "web3forms_key": "",
+    "supabase": { "url": "", "anon_key": "", "table": "solicitudes" },
+    "kinds": {
+      "contacto": { "subject": { "es": "Nuevo mensaje", "en": "New message" }, "sensible": false },
+      "preconsulta": { "subject": { "es": "Nueva preconsulta", "en": "New pre-consultation" }, "sensible": true }
+    }
+  },
+  "demo": { "enabled": true, "agency": "MiWebPymes", "agency_url": "https://miwebpymes.com" },
+  "csp": { "extra_hosts": [] },
+  "sector": {}
+}
