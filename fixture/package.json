@@ -13,7 +13,8 @@
     "vercel": "nucleo vercel",
     "check": "astro check && nucleo marca --check && nucleo vercel --check",
     "build": "astro build",
-    "verificar": "nucleo verificar --strict"
+    "verificar": "nucleo verificar --strict",
+    "qa": "nucleo qa"
   },
   "dependencies": {
     "@miwebpymes/nucleo": "workspace:*",

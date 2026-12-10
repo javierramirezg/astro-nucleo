@@ -1,7 +1,7 @@
 {
   "name": "@miwebpymes/nucleo",
-  "version": "1.1.0",
-  "description": "Núcleo compartido de las webs Astro de MiWebPymes: head SEO, JSON-LD, cookies y Consent Mode, formularios, robots/llms/sitemap, motor de marca, cabeceras y verificación.",
+  "version": "1.2.0",
+  "description": "Núcleo compartido de las webs Astro de MiWebPymes: head SEO, JSON-LD, cookies y Consent Mode, formularios, robots/llms/sitemap, motor de marca, cabeceras, verificación y QA.",
   "license": "UNLICENSED",
   "private": true,
   "type": "module",
@@ -49,6 +49,7 @@
   ],
   "scripts": {
     "test": "node --test \"test/**/*.test.*\" \"marca/**/*.test.js\"",
+    "test:qa": "node test/qa-roto.e2e.mjs",
     "check": "tsc -p tsconfig.json",
     "tipos": "find src -name '*.d.mts' -delete && tsc -p tsconfig.tipos.json",
     "fixture:build": "pnpm --filter nucleo-fixture build",

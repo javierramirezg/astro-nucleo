@@ -59,3 +59,35 @@ jobs:
       - name: Build y verificación
         working-directory: ${{ runner.temp }}/real/web
         run: pnpm check && pnpm build && pnpm verificar
+
+  qa:
+    name: nucleo qa en el fixture (rápido) y prueba con roturas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Caché de las herramientas de QA (cli/qa/herramientas) y del Chromium de playwright.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/miwebpymes-nucleo-qa
+            ~/.cache/ms-playwright
+          key: nucleo-qa-${{ runner.os }}-${{ hashFiles('cli/qa/herramientas/package-lock.json') }}
+      - name: Dependencias del sistema para Chromium
+        run: npx --yes playwright@1.65.2 install-deps chromium
+      # Sin Lighthouse (--rapido): en los runners compartidos el rendimiento es demasiado ruidoso.
+      - name: "fixture: nucleo qa --rapido"
+        working-directory: fixture
+        run: node ../cli/nucleo.mjs qa --rapido --sin-externos
+      - name: "QA con roturas a propósito (@id, enlace y contraste)"
+        run: pnpm test:qa
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-qa-fixture
+          path: fixture/qa/

@@ -1,0 +1,11 @@
+{
+  "name": "nucleo-qa-herramientas",
+  "private": true,
+  "description": "Herramientas pesadas de `nucleo qa`. No son dependencias del núcleo: el CLI las instala aparte, en una caché, con este package.json y su package-lock.json.",
+  "dependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@lhci/cli": "0.17.0",
+    "linkinator": "8.1.0",
+    "playwright": "1.65.2"
+  }
+}

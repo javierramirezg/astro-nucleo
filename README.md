@@ -9,7 +9,8 @@ Núcleo compartido de las webs Astro de MiWebPymes. Reúne lo que tiene que lleg
 - `robots.txt`, `llms.txt`, `llms-full.txt` y sitemap;
 - motor de marca: tokens OKLCH en claro y oscuro, favicons, `og.jpg` y manifest;
 - `vercel.json` con cabeceras y una CSP en modo report-only;
-- verificación del HTML tras el build.
+- verificación del HTML tras el build;
+- QA completo en local (`nucleo qa`): JSON-LD, enlaces, accesibilidad, Lighthouse y redirecciones.
 
 Cada web declara sus datos en **`brand/brief.json`** (negocio, marca, SEO, integraciones, formularios, legal y sector), que se valida con zod. El diseño (cabecera, pie, secciones) es de cada web: el núcleo no lo impone.
 
@@ -26,7 +27,7 @@ Requisitos: Node 24 y pnpm 10.
 {
   "engines": { "node": "24.x" },
   "dependencies": {
-    "@miwebpymes/nucleo": "github:javierramirezg/astro-nucleo#v1.1.0",
+    "@miwebpymes/nucleo": "github:javierramirezg/astro-nucleo#v1.2.0",
     "astro": "7.4.14",
     "tailwindcss": "4.3.5",
     "@tailwindcss/vite": "4.3.5"
@@ -38,7 +39,8 @@ Requisitos: Node 24 y pnpm 10.
     "vercel": "nucleo vercel",
     "check": "astro check && nucleo marca --check && nucleo vercel --check",
     "build": "astro build",
-    "verificar": "nucleo verificar --strict"
+    "verificar": "nucleo verificar --strict",
+    "qa": "nucleo qa"
   }
 }
 ```
@@ -192,6 +194,7 @@ El núcleo escribe la cabecera, los datos clave (qué es, dirección, horario, c
 | `nucleo marca --check` | Falla si algo de lo generado falta o está desfasado. |
 | `nucleo vercel [--check]` | Genera `vercel.json` (ver abajo). |
 | `nucleo verificar [--strict]` | Revisa `dist/` (ver abajo). Con `--strict`, sale con error si encuentra fallos. |
+| `nucleo qa [opciones]` | QA completo en local (ver [QA](#10-qa-nucleo-qa)). Deja `qa/informe.md` y `qa/informe.json`. |
 
 `nucleo vercel` genera `vercel.json` a partir de esta base:
 
@@ -229,9 +232,50 @@ Qué hace el preset:
 
 El flujo es: PR de Renovate → vista previa de Vercel → OK de Javier.
 
+### 10. QA: `nucleo qa`
+
+`pnpm qa` (con `"qa": "nucleo qa"` en la web) hace, en este orden:
+
+| # | Paso (`--solo`) | Qué comprueba | Falla (error) si… |
+|---|---|---|---|
+| 1 | `check` | `astro check`, `nucleo marca --check` y `nucleo vercel --check` | alguno falla |
+| 2 | `build` | `astro build` (salida en `qa/build.log`) | el build falla; los pasos siguientes no se ejecutan |
+| 3 | `verificar` | `nucleo verificar --strict` | hay errores de verificación |
+| 4 | `jsonld` | Cada bloque JSON-LD se parsea, usa schema.org, sus nodos tienen `@type`, cada `{ "@id": … }` existe en la página y están los campos **obligatorios de Google** de los tipos usados (negocio local, migas, FAQ, producto y oferta, reseñas, evento, receta…) | falta algo obligatorio; lo recomendado es aviso |
+| 5 | — | Sirve `dist/` con `astro preview --ignore-lock` en un puerto libre de `127.0.0.1`. El PID queda en `qa/preview.pid` y el proceso **se para siempre** al acabar, también con error o Ctrl+C | no arranca |
+| 6 | `enlaces` | linkinator recorre la web desde la portada y todas las URLs del sitemap; canonical, hreflang y JSON-LD se reescriben del dominio de producción al servidor local | hay un enlace **interno** roto (los externos son aviso) |
+| 7 | `axe` | axe-core con WCAG 2.2 AA (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22a`, `wcag22aa`) en **móvil** (390×844) y **escritorio** (1366×900), sobre las URLs del sitemap (todas, hasta `--max-urls`, 60) | hay alguna infracción |
+| 8 | `lighthouse` | Lighthouse CI en móvil y escritorio, 3 ejecuciones (mediana) sobre una muestra: portada, blog, contacto y una página de cada tipo de ruta del idioma por defecto | accesibilidad, buenas prácticas o SEO < 100; rendimiento < 95 (entre 95 y 99 es aviso) |
+| 9 | `redirecciones` | Solo en local: el destino de cada entrada de `redirecciones.json` existe en `dist/`, sin cadenas, bucles ni orígenes repetidos | algo de eso; si el origen sigue existiendo como página, aviso |
+
+Opciones:
+
+- `--rapido`: sin Lighthouse y axe solo en móvil (≈ 10 s en el fixture, frente a ≈ 2,5 min con Lighthouse).
+- `--solo jsonld,axe`: solo esos pasos (si no incluye `build`, usa el `dist/` que haya).
+- `--max-urls 20`: límite de URLs para axe. `--ejecuciones 1`: ejecuciones de Lighthouse por URL.
+- `--sin-externos`: no comprueba los enlaces externos (sin red, o para ir más rápido).
+
+Sale con 1 si algún paso tiene errores. El informe queda en `qa/informe.md` (para leer) y `qa/informe.json` (para máquinas); `qa/` va en el `.gitignore` de la web. Chrome se lanza con `--headless=new --user-data-dir=<temporal>`.
+
+**No** prueba vistas previas de Vercel: las protegidas no se tocan ni se intenta saltar su protección. Para revisar una vista previa, se abre a mano con sesión iniciada.
+
+#### Por qué las herramientas no son dependencias
+
+Playwright, `@axe-core/playwright`, `@lhci/cli` y linkinator pesan cientos de MB y necesitan un navegador. Si fueran `dependencies` (o `optionalDependencies`, que también se instalan, o `devDependencies`, que Vercel también instala), **cada build de Vercel de cada web** las descargaría sin usarlas. Tampoco vale `pnpm dlx`: sirve para lanzar un ejecutable, no para importar playwright y axe desde un script, y no fija las versiones transitivas.
+
+Por eso `nucleo qa` las instala **una vez por máquina**, en una caché propia, con `npm ci --ignore-scripts` y el `package.json` + `package-lock.json` de `cli/qa/herramientas/`:
+
+- versiones exactas, también las transitivas: playwright 1.65.2, @axe-core/playwright 4.14.1, @lhci/cli 0.17.0 y linkinator 8.1.0;
+- la caché está en `~/.cache/miwebpymes-nucleo-qa/<hash del lockfile>` (o en `$NUCLEO_QA_CACHE`): al subir una versión en el núcleo se crea otra carpeta y todas las webs con esa versión del núcleo la comparten;
+- Chromium es el de playwright (`playwright install chromium`, en su caché habitual), y lo usan axe y Lighthouse. La primera vez descarga unos 250 MB.
+
+Para cambiar una versión: edita `cli/qa/herramientas/package.json` y regenera el lockfile con `npm install --package-lock-only --ignore-scripts` en esa carpeta.
+
+El JSON-LD se valida con código propio (`cli/qa/jsonld.mjs`) y no con `@adobe/structured-data-validator`: ese validador no resuelve las referencias `@id` de un `@graph` (que es como el núcleo escribe el JSON-LD), no tiene reglas para LocalBusiness, Article ni FAQPage y descarga el vocabulario de schema.org en cada ejecución.
+
 ## Publicar una versión
 
-1. Cambios en `main`. La CI tiene que pasar: tipos, pruebas, y el fixture con su build y `verificar --strict`.
+1. Cambios en `main`. La CI tiene que pasar: tipos, pruebas, el fixture con su build y `verificar --strict`, y `nucleo qa --rapido` en el fixture y en una copia rota a propósito.
 2. Sube `version` en `package.json` con [semver](https://semver.org/lang/es/):
    - **parche:** arreglos;
    - **menor:** algo nuevo y compatible;
@@ -256,17 +300,19 @@ El flujo es: PR de Renovate → vista previa de Vercel → OK de Javier.
 - **El diseño:** cabecera, pie, secciones, tipografía concreta, textos de interfaz de la web, rutas y colecciones de contenido. Todo eso vive en la plantilla (`base`, `clinica`, `restaurante`), que se copia una vez y queda en la web.
 - **Lo propio del sector:** especialidades, carta, reservas, `sectorExtra(lang)` del JSON-LD…
 - **Datos de clientes, claves o tokens.**
-- **El QA pesado** (`nucleo qa`: Lighthouse, axe, linkinator, validador de JSON-LD), que llegará en otra versión.
+- **Las herramientas pesadas del QA** (playwright, Lighthouse CI, linkinator) como dependencias: se instalan aparte (ver [QA](#10-qa-nucleo-qa)).
 
 ## Desarrollo del núcleo
 
 ```sh
 nvm use 24
 pnpm install
-pnpm test            # node:test: marca, brief, formularios, consentimiento, llms, verificar y vercel
+pnpm test            # node:test: marca, brief, formularios, consentimiento, llms, verificar, vercel y qa
 pnpm check           # TypeScript estricto
 pnpm tipos           # regenera los .d.mts de integration.mjs y brief/schema.mjs
 pnpm fixture:build && pnpm fixture:verificar
+(cd fixture && pnpm qa)   # QA completo del fixture
+pnpm test:qa         # QA de una copia del fixture rota a propósito: tiene que fallar donde toca
 ```
 
 **Formato del código:**

@@ -56,7 +56,7 @@ function htmlFiles(dir, acc = []) {
  * @param {string} dist
  * @param {string} ruta
  */
-function existeRuta(dist, ruta) {
+export function existeRuta(dist, ruta) {
   const limpia = decodeURI(ruta.split(/[?#]/)[0] ?? "/");
   if (limpia === "/") return fs.existsSync(path.join(dist, "index.html"));
   return (
@@ -236,17 +236,13 @@ function agrupar(lista) {
 }
 
 /**
+ * Verificación completa de una web: dist/ y vercel.json. La usan `main` y `nucleo qa`.
  * @param {string} raiz
- * @param {string[]} args
+ * @param {Brief} [brief]
+ * @returns {{ errores: string[], avisos: string[], paginas: Pagina[] }}
  */
-export async function main(raiz, args) {
-  const dist = path.join(raiz, "dist");
-  if (!fs.existsSync(dist)) {
-    console.error("\n  ✖  No existe dist/. Ejecuta el build primero.\n");
-    return 1;
-  }
-  const brief = leerBrief(raiz);
-  const { errores, avisos, paginas } = verificarDist(dist, brief);
+export function verificarWeb(raiz, brief = leerBrief(raiz)) {
+  const { errores, avisos, paginas } = verificarDist(path.join(raiz, "dist"), brief);
 
   // vercel.json sincronizado con el núcleo.
   if (fs.existsSync(path.join(raiz, "vercel.json"))) {
@@ -257,6 +253,21 @@ export async function main(raiz, args) {
       errores.push(e instanceof Error ? e.message : String(e));
     }
   } else avisos.push("no hay vercel.json: ejecuta `nucleo vercel`");
+  return { errores, avisos, paginas };
+}
+
+/**
+ * @param {string} raiz
+ * @param {string[]} args
+ */
+export async function main(raiz, args) {
+  const dist = path.join(raiz, "dist");
+  if (!fs.existsSync(dist)) {
+    console.error("\n  ✖  No existe dist/. Ejecuta el build primero.\n");
+    return 1;
+  }
+  const brief = leerBrief(raiz);
+  const { errores, avisos, paginas } = verificarWeb(raiz, brief);
 
   console.log(`\n  Verificación de ${paginas.length + 1} páginas (${brief.seo.index ? "producción" : "no indexable"})`);
   console.log(`  ${"─".repeat(52)}`);
