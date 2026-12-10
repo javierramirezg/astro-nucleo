@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parsearBrief } from "../src/brief/schema.mjs";
 import { construirLlms, construirRobots } from "../src/lib/llms.ts";
-import { textoHorario } from "../src/lib/horario.ts";
+import { diasSinHorario, filasHorario, textoHorario } from "../src/lib/horario.ts";
 import { crearSchema, grafoPagina } from "../src/lib/schemaorg.ts";
 import { ejemplo } from "./ayuda.ts";
 
@@ -23,6 +23,16 @@ describe("schema.org", () => {
     assert.equal(s.ids.negocio, "https://fisio-brisa.example/#clinica");
     assert.equal(s.negocioNode("es")["@id"], "https://fisio-brisa.example/#clinica");
     assert.equal(s.websiteNode("es").publisher && (s.websiteNode("es").publisher as { "@id": string })["@id"], "https://fisio-brisa.example/#clinica");
+  });
+
+  it("alternate_name va como alternateName en el negocio y en la web, solo si existe", () => {
+    const s = crearSchema(brief);
+    assert.equal("alternateName" in s.negocioNode("es"), false);
+    assert.equal("alternateName" in s.websiteNode("es"), false);
+    const otro = crearSchema(parsearBrief({ ...ejemplo(), business: { ...ejemplo().business, alternate_name: "Brisa · Fisioterapia de barrio" } }));
+    assert.equal(otro.negocioNode("es").alternateName, "Brisa · Fisioterapia de barrio");
+    assert.equal(otro.websiteNode("en").alternateName, "Brisa · Fisioterapia de barrio");
+    assert.equal(otro.negocioNode("es").name, "Brisa");
   });
 
   it("negocioNode acepta las propiedades del sector", () => {
@@ -63,8 +73,29 @@ describe("llms.txt y robots.txt", () => {
   });
 
   it("agrupa los días del horario", () => {
-    assert.deepEqual(textoHorario([{ days: ["Saturday", "Sunday"], opens: "10:00", closes: "14:00" }], "en"), ["Saturday, Sunday · 10:00–14:00"]);
-    assert.deepEqual(textoHorario([{ days: ["Monday", "Wednesday"], opens: "10:00", closes: "14:00" }], "es"), ["Lunes, miércoles · 10:00–14:00"]);
+    assert.deepEqual(textoHorario([{ days: ["Saturday", "Sunday"], opens: "10:00", closes: "14:00" }], "en"), ["Saturday and Sunday · 10:00–14:00"]);
+    assert.deepEqual(textoHorario([{ days: ["Monday", "Wednesday"], opens: "10:00", closes: "14:00" }], "es"), ["Lunes y miércoles · 10:00–14:00"]);
+    assert.deepEqual(textoHorario([{ days: ["Monday", "Tuesday", "Thursday", "Saturday"], opens: "10:00", closes: "14:00" }], "es"), [
+      "Lunes, martes, jueves y sábado · 10:00–14:00",
+    ]);
+    assert.deepEqual(textoHorario([{ days: ["Monday", "Tuesday", "Wednesday", "Thursday"], opens: "10:00", closes: "20:30" }], "es"), ["Lunes a jueves · 10:00–20:30"]);
+  });
+
+  it("junta los turnos partidos en una fila y da los días cerrados", () => {
+    const h = [
+      { days: ["Tuesday", "Wednesday", "Thursday"], opens: "13:00", closes: "16:30" },
+      { days: ["Tuesday", "Wednesday", "Thursday"], opens: "20:00", closes: "23:30" },
+      { days: ["Friday", "Saturday"], opens: "13:00", closes: "16:30" },
+      { days: ["Saturday", "Friday"], opens: "20:00", closes: "00:30" },
+      { days: ["Sunday"], opens: "13:00", closes: "17:00" },
+    ] as Parameters<typeof filasHorario>[0];
+    assert.deepEqual(filasHorario(h, "es"), [
+      ["Martes a jueves", "13:00–16:30 · 20:00–23:30"],
+      ["Viernes y sábado", "13:00–16:30 · 20:00–00:30"],
+      ["Domingo", "13:00–17:00"],
+    ]);
+    assert.deepEqual(textoHorario(h, "en")[0], "Tuesday to Thursday · 13:00–16:30 · 20:00–23:30");
+    assert.deepEqual(diasSinHorario(h), ["Monday"]);
   });
 
   it("robots.txt abre todo en producción y cierra todo si la web no es indexable", () => {

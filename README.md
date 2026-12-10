@@ -26,7 +26,7 @@ Requisitos: Node 24 y pnpm 10.
 {
   "engines": { "node": "24.x" },
   "dependencies": {
-    "@miwebpymes/nucleo": "github:javierramirezg/astro-nucleo#v1.0.0",
+    "@miwebpymes/nucleo": "github:javierramirezg/astro-nucleo#v1.1.0",
     "astro": "7.4.14",
     "tailwindcss": "4.3.5",
     "@tailwindcss/vite": "4.3.5"
@@ -82,8 +82,9 @@ Opciones:
 Copia `brief.example.json` y rellénalo:
 
 - **Textos visibles:** van en `{ "es": "…", "en": "…" }`. El inglés solo es obligatorio si `idiomas` lo incluye. El primer idioma de la lista es el de por defecto y va sin prefijo en la URL.
-- **Nombres:** `business.name` es el **nombre comercial** (schema.org `name`). `business.legal_name` es la **razón social** (`legalName`).
+- **Nombres:** `business.name` es el **nombre comercial** (schema.org `name`). `business.legal_name` es la **razón social** (`legalName`). `business.alternate_name`, opcional, es otro nombre por el que se conoce el negocio («Burger Point · Smash de barrio»): va como `alternateName` en el negocio y en la web.
 - **`business.schema_id`:** el fragmento del `@id` del negocio en el JSON-LD (`https://dominio/#negocio` por defecto). Una web que ya publicaba otro (`#clinica`) lo conserva aquí.
+- **`seo.og_locale`:** el `og:locale` de un idioma si no vale el del núcleo (`es_ES`, `en_US`), p. ej. `{ "en": "en_GB" }` para una web en inglés británico.
 - **Formularios:** `forms.kinds` declara los tipos de formulario de la web, cada uno con su `subject` y su `sensible`.
 - **`sector`:** bloque libre de cada plantilla, para especialidades, carta, reservas…
 
@@ -139,7 +140,7 @@ Las props de `BaseNucleo` son:
 - **Página:** `lang`, `title` (se le añade « | Nombre» si no lo lleva), `description` y `alternates` (las rutas en cada idioma).
 - **Imagen para compartir:** `image` (importada o ruta; por defecto `/og.jpg`) e `imageAlt`.
 - **Metadatos:** `ogType`, `noindex`, `schema` (nodos de la página), `pageType` y `negocioExtra` (lo que el sector añade al nodo del negocio).
-- **Otras:** `urlCookies`, `clasesCookies` (clases que sustituyen a las del aviso de cookies: `panel`, `titulo`, `texto`, `enlace`, `opciones`, `boton` y `configurar`), `htmlClass` y `class`.
+- **Otras:** `urlCookies`, `clasesCookies` (clases que sustituyen a las del aviso de cookies: `panel`, `titulo`, `texto`, `enlace`, `opciones`, `boton` y `configurar`), `clasesSaltar` (las del enlace «Saltar al contenido», que está oculto hasta recibir el foco), `viewport` (el contenido de la meta viewport; p. ej. con `, viewport-fit=cover` si la web usa `env(safe-area-inset-*)`), `htmlClass` y `class`.
 
 Tiene tres slots: `head`, `cabecera` y `pie`. El contenido va en el slot por defecto, dentro de `<main id="contenido">`.
 
@@ -159,7 +160,8 @@ Todos usan solo tokens semánticos y aceptan `class`. `CookieConsent` acepta ade
 | `@miwebpymes/nucleo/lib/consent` | Clave (`cookie-consent`) y versión (`1`) del consentimiento, y su lectura y escritura |
 | `@miwebpymes/nucleo/lib/llms` | Tipos `ModuloLlms` y `SeccionLlms` para `src/llms.ts` |
 | `@miwebpymes/nucleo/lib/formMessages` | Mensajes de validación en es y en |
-| `@miwebpymes/nucleo/lib/i18n`, `…/lib/url` | `LOCALES`, `prefijo`, `abs` y `conBarra` |
+| `@miwebpymes/nucleo/lib/horario` | `filasHorario` (filas [días, tramos], con los turnos partidos juntos), `textoHorario`, `nombreDias` y `diasSinHorario` |
+| `@miwebpymes/nucleo/lib/i18n`, `…/lib/url` | `LOCALES`, `ogLocale`, `prefijo`, `abs` y `conBarra` |
 | `@miwebpymes/nucleo/client/forms` | `initForms()`: validación, pasos, envío y `generate_lead`. Admite `data-preselect="param"` y `data-min-hoy` |
 
 **Regla de formularios:** un tipo `sensible` (datos de salud u otros de categoría especial) **nunca va a Web3Forms**, que está fuera de la UE:

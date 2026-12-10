@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { defineSite, parsearBrief, tx, validarBrief } from "../src/brief/schema.mjs";
+import { ogLocale } from "../src/lib/i18n.ts";
 import { ejemplo } from "./ayuda.ts";
 
 describe("esquema del brief", () => {
@@ -68,6 +69,20 @@ describe("esquema del brief", () => {
     const site = defineSite(ejemplo(), { variante: "travertino" });
     assert.equal(site.business.name, "Brisa");
     assert.equal(site.variante, "travertino");
+  });
+
+  it("seo.og_locale cambia el og:locale de un idioma y valida el formato", () => {
+    const b = ejemplo();
+    assert.deepEqual(parsearBrief(b).seo.og_locale, {});
+    assert.equal(ogLocale("en", parsearBrief(b).seo.og_locale), "en_US");
+    b.seo = { ...b.seo, og_locale: { en: "en_GB" } };
+    const og = parsearBrief(b).seo.og_locale;
+    assert.equal(ogLocale("en", og), "en_GB");
+    assert.equal(ogLocale("es", og), "es_ES");
+    b.seo.og_locale = { en: "en-GB" };
+    const r = validarBrief(b);
+    assert.equal(r.ok, false);
+    if (!r.ok) assert.ok(r.errores.some((e) => e.startsWith("· seo.og_locale.en:")));
   });
 
   it("tx usa el español como reserva", () => {

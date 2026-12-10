@@ -79,6 +79,8 @@ const business = z.object({
   name: z.string().trim().min(1),
   /** Razón social (aviso legal, schema.org `legalName`). */
   legal_name: z.string().trim().min(1),
+  /** Otro nombre por el que se conoce el negocio ("Burger Point · Smash de barrio"): schema.org `alternateName`. */
+  alternate_name: z.string().trim().min(1).optional(),
   /** Dominio de producción con protocolo y sin barra final. */
   domain: z
     .url({ protocol: /^https?$/ })
@@ -192,6 +194,13 @@ const seo = z
     /** Rutas que no van al sitemap (además de la 404). */
     excluir_sitemap: z.array(z.string().startsWith("/")).default([]),
     keywords: z.array(z.string()).default([]),
+    /**
+     * og:locale de cada idioma si no vale el del núcleo (es_ES, en_US): p. ej. { "en": "en_GB" }
+     * para una web escrita en inglés británico.
+     */
+    og_locale: z
+      .partialRecord(z.enum(IDIOMAS), z.string().regex(/^[a-z]{2}_[A-Z]{2}$/, "og:locale no válido (p. ej. en_GB)."))
+      .default({}),
   })
   .prefault({});
 

@@ -50,6 +50,10 @@ export interface Props {
   urlCookies?: string;
   /** Clases que sustituyen a las del aviso de cookies (ver CookieConsent). */
   clasesCookies?: ClasesCookies;
+  /** Clases que sustituyen a las del enlace «Saltar al contenido» (oculto hasta recibir el foco). */
+  clasesSaltar?: string;
+  /** Contenido de la meta viewport (p. ej. con ", viewport-fit=cover" si la web usa env(safe-area-inset-*)). */
+  viewport?: string;
   /** Clases del <html> (p. ej. "dark") y del <body>. */
   htmlClass?: string;
   class?: string;
@@ -69,6 +73,8 @@ const {
   negocioExtra,
   urlCookies,
   clasesCookies,
+  clasesSaltar = "rounded-md bg-surface-inverse px-4 py-3 text-on-inverse focus-visible:outline-2 focus-visible:outline-ring",
+  viewport = "width=device-width, initial-scale=1",
   htmlClass,
   class: bodyClass,
 } = Astro.props;
@@ -101,7 +107,7 @@ const grafo = grafoPagina(esquema, {
 <html lang={LOCALES[lang].htmlLang} dir="ltr" class={htmlClass}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content={viewport} />
     <SeoHead
       lang={lang}
       title={fullTitle}
@@ -121,11 +127,7 @@ const grafo = grafoPagina(esquema, {
     <slot name="head" />
   </head>
   <body class={bodyClass}>
-    <a
-      href="#contenido"
-      class="sr-only fixed top-3 left-3 z-[100] rounded-md bg-surface-inverse px-4 py-3 text-on-inverse focus:not-sr-only focus-visible:outline-2 focus-visible:outline-ring"
-      >{UI_NUCLEO[lang].saltar}</a
-    >
+    <a href="#contenido" class:list={["nucleo-saltar fixed top-3 left-3 z-[100]", clasesSaltar]}>{UI_NUCLEO[lang].saltar}</a>
     <slot name="cabecera" />
     <main id="contenido">
       <slot />
@@ -134,3 +136,18 @@ const grafo = grafoPagina(esquema, {
     <CookieConsent lang={lang} urlCookies={urlCookies} clases={clasesCookies} />
   </body>
 </html>
+
+<style>
+  /* Oculto hasta recibir el foco. (No con sr-only/focus:not-sr-only: not-sr-only pone
+     position: static y padding: 0, y el enlace aparecía sin forma al tabular.) */
+  .nucleo-saltar:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

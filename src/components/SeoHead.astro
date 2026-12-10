@@ -6,7 +6,7 @@
  */
 import { brief } from "virtual:nucleo/config";
 import { colorTema } from "../brief/schema.mjs";
-import { LOCALES, type Lang } from "../lib/i18n.ts";
+import { LOCALES, ogLocale, type Lang } from "../lib/i18n.ts";
 import { abs } from "../lib/url.ts";
 
 interface Props {
@@ -52,8 +52,8 @@ const robots = noindex ? "noindex, follow" : "index, follow, max-image-preview:l
 
 <meta property="og:type" content={ogType} />
 <meta property="og:site_name" content={brief.business.name} />
-<meta property="og:locale" content={LOCALES[lang].ogLocale} />
-{idiomas.filter((l) => l !== lang).map((l) => <meta property="og:locale:alternate" content={LOCALES[l].ogLocale} />)}
+<meta property="og:locale" content={ogLocale(lang, brief.seo.og_locale)} />
+{idiomas.filter((l) => l !== lang).map((l) => <meta property="og:locale:alternate" content={ogLocale(l, brief.seo.og_locale)} />)}
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />

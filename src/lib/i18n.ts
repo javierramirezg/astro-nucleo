@@ -22,6 +22,9 @@ export const LOCALES: Record<Lang, Locale> = {
   en: { htmlLang: "en", ogLocale: "en_US", label: "English", short: "EN" },
 };
 
+/** og:locale de un idioma: el del brief (seo.og_locale) o el del núcleo. */
+export const ogLocale = (lang: Lang, propios: Partial<Record<Lang, string>> = {}) => propios[lang] ?? LOCALES[lang].ogLocale;
+
 /** "" para el idioma por defecto, "/en" para el resto. */
 export const prefijo = (lang: Lang, porDefecto: Lang = "es") => (lang === porDefecto ? "" : `/${lang}`);
 

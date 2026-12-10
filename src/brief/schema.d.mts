@@ -51,6 +51,7 @@ export const briefSchema: z.ZodObject<{
     business: z.ZodObject<{
         name: z.ZodString;
         legal_name: z.ZodString;
+        alternate_name: z.ZodOptional<z.ZodString>;
         domain: z.ZodPipe<z.ZodURL, z.ZodTransform<string, string>>;
         schema_type: z.ZodDefault<z.ZodString>;
         schema_id: z.ZodDefault<z.ZodString>;
@@ -245,6 +246,10 @@ export const briefSchema: z.ZodObject<{
         noindex_permitido: z.ZodDefault<z.ZodArray<z.ZodString>>;
         excluir_sitemap: z.ZodDefault<z.ZodArray<z.ZodString>>;
         keywords: z.ZodDefault<z.ZodArray<z.ZodString>>;
+        og_locale: z.ZodDefault<z.ZodRecord<z.ZodEnum<{
+            es: "es";
+            en: "en";
+        }> & z.core.$partial, z.ZodString>>;
     }, z.core.$strip>>;
     integrations: z.ZodPrefault<z.ZodObject<{
         gtm_id: z.ZodPipe<z.ZodDefault<z.ZodUnion<readonly [z.ZodString, z.ZodLiteral<"">, z.ZodNull]>>, z.ZodTransform<string | null, string | null>>;
