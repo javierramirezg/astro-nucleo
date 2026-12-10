@@ -1,0 +1,14 @@
+{
+  // Genera los .d.mts de los módulos que Node ejecuta (integración y esquema del brief).
+  // Uso: pnpm tipos
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "."
+  },
+  "include": [],
+  "files": ["src/integration.mjs", "src/brief/schema.mjs"]
+}

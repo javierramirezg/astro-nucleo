@@ -1,0 +1,13 @@
+{
+  // Comprobación de tipos del núcleo (pnpm check). Los .mjs solo se comprueban si llevan // @ts-check.
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "noEmit": true,
+    "checkJs": false,
+    "types": ["node"],
+    "noUnusedLocals": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src/**/*.ts", "src/**/*.mjs", "cli/**/*.mjs", "test/**/*.ts"],
+  "exclude": ["fixture", "node_modules", "**/*.d.mts"]
+}

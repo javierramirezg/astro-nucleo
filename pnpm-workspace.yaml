@@ -1,0 +1,11 @@
+# El núcleo y su web de prueba (fixture/) en un solo espacio de trabajo.
+packages:
+  - fixture
+
+# Solo estas dependencias pueden ejecutar scripts de instalación.
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+
+# No instalar versiones publicadas hace menos de 3 días (en minutos).
+minimumReleaseAge: 4320

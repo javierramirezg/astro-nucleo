@@ -1,0 +1,69 @@
+{
+  "name": "@miwebpymes/nucleo",
+  "version": "1.0.0",
+  "description": "Núcleo compartido de las webs Astro de MiWebPymes: head SEO, JSON-LD, cookies y Consent Mode, formularios, robots/llms/sitemap, motor de marca, cabeceras y verificación.",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "keywords": [
+    "astro-integration",
+    "astro-component"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/javierramirezg/astro-nucleo.git"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "packageManager": "pnpm@10.32.1",
+  "exports": {
+    ".": {
+      "types": "./src/integration.d.mts",
+      "default": "./src/integration.mjs"
+    },
+    "./brief": {
+      "types": "./src/brief/schema.d.mts",
+      "default": "./src/brief/schema.mjs"
+    },
+    "./components/*": "./src/components/*",
+    "./lib/*": "./src/lib/*.ts",
+    "./client/*": "./src/client/*.ts",
+    "./marca/*": "./marca/*.js",
+    "./virtual": {
+      "types": "./src/virtual.d.ts"
+    },
+    "./renovate": "./renovate/preset.json",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "nucleo": "./cli/nucleo.mjs"
+  },
+  "files": [
+    "src",
+    "marca",
+    "cli",
+    "renovate",
+    "brief.example.json",
+    "!**/*.test.*"
+  ],
+  "scripts": {
+    "test": "node --test \"test/**/*.test.*\" \"marca/**/*.test.js\"",
+    "check": "tsc -p tsconfig.json",
+    "tipos": "find src -name '*.d.mts' -delete && tsc -p tsconfig.tipos.json",
+    "fixture:build": "pnpm --filter nucleo-fixture build",
+    "fixture:verificar": "pnpm --filter nucleo-fixture verificar"
+  },
+  "peerDependencies": {
+    "astro": "^7.4"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "3.7.7",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "astro": "7.4.14",
+    "typescript": "6.0.3"
+  }
+}
