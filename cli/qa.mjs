@@ -72,6 +72,19 @@ function ejecutar(cmd, args, cwd) {
 /** @param {string} s @param {number} [n] */
 const cola = (s, n = 25) => s.trim().split("\n").slice(-n).map((l) => l.replace(/\x1b\[[0-9;]*m/g, ""));
 
+/**
+ * Agrupa mensajes repetidos en varias páginas: «mensaje — en 3 páginas: /a/, /b/, /c/».
+ * @param {[string, string][]} lista pares [ruta, mensaje]
+ */
+export function agruparPorMensaje(lista) {
+  /** @type {Map<string, string[]>} */
+  const m = new Map();
+  for (const [ruta, msg] of lista) m.set(msg, [...(m.get(msg) ?? []), ruta]);
+  return [...m].map(([msg, rutas]) =>
+    rutas.length === 1 ? `${rutas[0]} — ${msg}` : `${msg} — en ${rutas.length} páginas: ${rutas.slice(0, 3).join(", ")}${rutas.length > 3 ? ` y ${rutas.length - 3} más` : ""}`,
+  );
+}
+
 /** @param {string} s */
 const escapar = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -128,32 +141,35 @@ function pasoVerificar(raiz, brief) {
 
 /** @param {string} dist @returns {Salida} */
 function pasoJsonLd(dist) {
-  /** @type {string[]} */
+  /** @type {[string, string][]} */
   const errores = [];
-  /** @type {string[]} */
+  /** @type {[string, string][]} */
   const avisos = [];
   /** @type {Set<string>} */
   const tipos = new Set();
-  let paginas = 0;
+  /** @type {[string, string][]} ruta y HTML de las páginas con JSON-LD */
+  const paginas = [];
   /** @param {string} dir */
   const recorrer = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, e.name);
       if (e.isDirectory()) recorrer(full);
       else if (e.name.endsWith(".html")) {
-        const ruta = "/" + path.relative(dist, full).split(path.sep).join("/").replace(/index\.html$/, "");
         const html = fs.readFileSync(full, "utf8");
-        if (!/application\/ld\+json/.test(html)) continue;
-        paginas++;
-        const r = validarJsonLd(html);
-        r.errores.forEach((m) => errores.push(`${ruta} — ${m}`));
-        r.avisos.forEach((m) => avisos.push(`${ruta} — ${m}`));
-        r.tipos.forEach((t) => tipos.add(t));
+        if (/application\/ld\+json/.test(html)) paginas.push(["/" + path.relative(dist, full).split(path.sep).join("/").replace(/index\.html$/, ""), html]);
       }
     }
   };
   recorrer(dist);
-  return { errores, avisos, nota: `${paginas} páginas con JSON-LD. Tipos: ${[...tipos].join(", ") || "ninguno"}.` };
+  // Primera pasada: los @id que define cada página (una referencia puede apuntar a otra página de la web).
+  const idsSitio = new Set(paginas.flatMap(([, html]) => validarJsonLd(html).ids));
+  for (const [ruta, html] of paginas) {
+    const r = validarJsonLd(html, { idsSitio });
+    r.errores.forEach((m) => errores.push([ruta, m]));
+    r.avisos.forEach((m) => avisos.push([ruta, m]));
+    r.tipos.forEach((t) => tipos.add(t));
+  }
+  return { errores: agruparPorMensaje(errores), avisos: agruparPorMensaje(avisos), nota: `${paginas.length} páginas con JSON-LD. Tipos: ${[...tipos].join(", ") || "ninguno"}.` };
 }
 
 /**
@@ -204,7 +220,7 @@ async function pasoEnlaces(h, base, dominio, rutas, externos) {
  * @returns {Promise<Salida>}
  */
 async function pasoAxe(h, base, rutas, dispositivos) {
-  /** @type {string[]} */
+  /** @type {[string, string][]} */
   const errores = [];
   /** @type {string[]} */
   const avisos = [];
@@ -218,17 +234,17 @@ async function pasoAxe(h, base, rutas, dispositivos) {
           try {
             const resp = await page.goto(`${base}${ruta}`, { waitUntil: "load", timeout: 30_000 });
             if (!resp || resp.status() >= 400) {
-              errores.push(`${disp} ${ruta}: la página respondió ${resp?.status() ?? "sin respuesta"}`);
+              errores.push([ruta, `${disp}: la página respondió ${resp?.status() ?? "sin respuesta"}`]);
               return;
             }
             await page.waitForTimeout(250);
             const r = await new h.AxeBuilder({ page }).withTags(ETIQUETAS_WCAG).analyze();
             for (const v of r.violations) {
               const donde = v.nodes.slice(0, 2).map((/** @type {any} */ n) => [n.target].flat().join(" ")).join(" | ");
-              errores.push(`${disp} ${ruta}: [${v.id}, ${v.impact}] ${v.help} — ${v.nodes.length} elemento${v.nodes.length === 1 ? "" : "s"}: ${donde}`);
+              errores.push([ruta, `${disp}: [${v.id}, ${v.impact}] ${v.help} (${v.nodes.length} elemento${v.nodes.length === 1 ? "" : "s"}: ${donde})`]);
             }
           } catch (e) {
-            errores.push(`${disp} ${ruta}: no se pudo analizar (${e instanceof Error ? e.message.split("\n")[0] : e})`);
+            errores.push([ruta, `${disp}: no se pudo analizar (${e instanceof Error ? e.message.split("\n")[0] : e})`]);
           } finally {
             await page.close();
           }
@@ -240,8 +256,8 @@ async function pasoAxe(h, base, rutas, dispositivos) {
   } finally {
     await navegador.close();
   }
-  errores.sort();
-  return { errores, avisos, nota: `${rutas.length} URL${rutas.length === 1 ? "" : "s"} del sitemap × ${dispositivos.join(" y ")}.` };
+  errores.sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
+  return { errores: agruparPorMensaje(errores), avisos, nota: `${rutas.length} URL${rutas.length === 1 ? "" : "s"} del sitemap × ${dispositivos.join(" y ")}.` };
 }
 
 /**

@@ -8,6 +8,7 @@ import { revisarRedirecciones } from "../cli/qa/redirecciones.mjs";
 import { evaluarLighthouse, leerOpciones, mediana, muestraLighthouse, rutasSitemap } from "../cli/qa/muestra.mjs";
 import { informeMarkdown } from "../cli/qa/informe.mjs";
 import { normalizarRedirecciones } from "../cli/vercel.mjs";
+import { agruparPorMensaje } from "../cli/qa.mjs";
 
 const D = "https://fisio-brisa.example";
 const tmp: string[] = [];
@@ -37,6 +38,14 @@ describe("qa: JSON-LD", () => {
     const r = validarJsonLd(html(grafo({ "@type": "WebPage", name: "x", url: `${D}/`, isPartOf: { "@id": `${D}/#web` } })));
     assert.equal(r.errores.length, 1);
     assert.match(r.errores[0]!, /#web/);
+  });
+
+  it("una referencia a un @id de otra página de la web vale si se pasan los ids del sitio", () => {
+    const pagina = html(grafo({ "@type": "WebPage", name: "x", url: `${D}/`, about: { "@id": `${D}/carta/#carta` } }));
+    assert.equal(validarJsonLd(pagina).errores.length, 1);
+    assert.deepEqual(validarJsonLd(pagina, { idsSitio: new Set([`${D}/carta/#carta`]) }).errores, []);
+    assert.match(validarJsonLd(pagina, { idsSitio: new Set() }).errores[0]!, /no existe en la web/);
+    assert.ok(validarJsonLd(pagina).ids.includes(`${D}/#negocio`));
   });
 
   it("nodo del grafo sin @type", () => {
@@ -75,6 +84,14 @@ describe("qa: JSON-LD", () => {
     assert.deepEqual(r.errores, []);
     assert.deepEqual(r.avisos.length, 1);
     assert.match(r.avisos[0]!, /"image"/);
+  });
+
+  it("un Physician que es una persona se revisa como Person; un negocio anidado solo avisa", () => {
+    const persona = { "@type": "Physician", "@id": `${D}/equipo/x/#persona`, name: "Dra. X", jobTitle: "Dermatóloga", worksFor: { "@id": `${D}/#negocio` } };
+    const r = validarJsonLd(html(grafo(persona, { "@type": "Person", name: "Y", worksFor: { "@type": "Store", name: "Tienda" } })));
+    assert.deepEqual(r.errores, []);
+    assert.match(r.avisos.join("\n"), /Store\): falta "address", obligatorio/);
+    assert.doesNotMatch(r.avisos.join("\n"), /Store\): falta "telephone"/);
   });
 
   it("familias de tipos", () => {
@@ -158,6 +175,11 @@ describe("qa: Lighthouse", () => {
 });
 
 describe("qa: opciones e informe", () => {
+  it("agrupa mensajes repetidos en varias páginas", () => {
+    const r = agruparPorMensaje([["/a/", "m1"], ["/b/", "m1"], ["/c/", "m1"], ["/d/", "m1"], ["/a/", "m2"]]);
+    assert.deepEqual(r, ["m1 — en 4 páginas: /a/, /b/, /c/ y 1 más", "/a/ — m2"]);
+  });
+
   it("por defecto, --rapido y --solo", () => {
     assert.deepEqual(leerOpciones([]), { rapido: false, pasos: ["check", "build", "verificar", "jsonld", "enlaces", "axe", "lighthouse", "redirecciones"], maxUrls: 60, ejecuciones: 3, externos: true });
     assert.ok(!leerOpciones(["--rapido"]).pasos.includes("lighthouse"));

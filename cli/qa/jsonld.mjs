@@ -8,12 +8,14 @@
  * descargar el vocabulario de schema.org en cada ejecución. Aquí se comprueba, sin red:
  *  - que cada bloque <script type="application/ld+json"> se pueda parsear y use schema.org;
  *  - que cada nodo del grafo tenga tipo (`@type`);
- *  - que cada referencia `{ "@id": X }` apunte a un nodo definido en la misma página;
+ *  - que cada referencia `{ "@id": X }` apunte a un nodo definido en la misma página o, si se
+ *    pasa `idsSitio`, en otra página de la web (p. ej. el `hasMenu` de un restaurante que apunta
+ *    al nodo de la carta, que vive en /carta/);
  *  - los campos obligatorios de Google (error) y los recomendados (aviso) de los tipos usados.
  */
 
 /** @typedef {Record<string, any>} Nodo */
-/** @typedef {{ errores: string[], avisos: string[], tipos: string[] }} ResultadoJsonLd */
+/** @typedef {{ errores: string[], avisos: string[], tipos: string[], ids: string[] }} ResultadoJsonLd */
 
 /** Subtipos de LocalBusiness que usan (o pueden usar) las plantillas. */
 const NEGOCIOS_LOCALES = new Set([
@@ -25,6 +27,8 @@ const NEGOCIOS_LOCALES = new Set([
   "AutoRepair", "AutomotiveBusiness", "LodgingBusiness", "Hotel", "Hostel", "BedAndBreakfast", "TravelAgency", "ChildCare", "VeterinaryCare",
   "EntertainmentBusiness", "EmploymentAgency", "AnimalShelter", "Library", "SelfStorage", "DryCleaningOrLaundry", "EmergencyService",
 ]);
+/** Propiedades que delatan que un nodo describe a una persona aunque su tipo sea de negocio (Physician). */
+const PROPIAS_DE_PERSONA = ["givenName", "familyName", "jobTitle", "worksFor", "honorificPrefix"];
 const ARTICULOS = new Set(["Article", "BlogPosting", "NewsArticle", "TechArticle", "Report", "ScholarlyArticle", "SocialMediaPosting"]);
 
 /**
@@ -127,9 +131,10 @@ const SOLO_DENTRO_DE = {
 /**
  * Valida el JSON-LD de una página.
  * @param {string} html
+ * @param {{ idsSitio?: Set<string> }} [opciones] `idsSitio`: los @id definidos en cualquier página de la web
  * @returns {ResultadoJsonLd}
  */
-export function validarJsonLd(html) {
+export function validarJsonLd(html, { idsSitio } = {}) {
   /** @type {string[]} */
   const errores = [];
   /** @type {string[]} */
@@ -181,7 +186,9 @@ export function validarJsonLd(html) {
   });
 
   // ── Referencias @id ──
-  for (const { id, ruta } of referencias) if (!definidos.has(id)) errores.push(`${ruta}: referencia a un @id que no existe en la página: ${id}`);
+  for (const { id, ruta } of referencias)
+    if (!definidos.has(id) && !idsSitio?.has(id))
+      errores.push(`${ruta}: referencia a un @id que no existe ${idsSitio ? "en la web" : "en la página"}: ${id}`);
 
   /**
    * Valor de un campo; si es una referencia, el nodo al que apunta.
@@ -196,6 +203,13 @@ export function validarJsonLd(html) {
   // ── Campos de Google ──
   for (const { nodo, ruta, ancestros } of nodos) {
     const familias = new Set(tiposDe(nodo).map(familia));
+    // Un «Physician» o similar que describe a una persona (autor, miembro del equipo) no es el negocio:
+    // se revisa como Person. Y un negocio anidado (p. ej. el `worksFor` de alguien) solo avisa.
+    if (familias.has("LocalBusiness") && PROPIAS_DE_PERSONA.some((k) => !vacio(nodo[k]))) {
+      familias.delete("LocalBusiness");
+      familias.add("Person");
+    }
+    const anidado = ancestros.length > 0;
     for (const t of tiposDe(nodo)) tipos.add(t);
     const nombre = tiposDe(nodo).join("/");
     for (const f of familias) {
@@ -203,11 +217,12 @@ export function validarJsonLd(html) {
       if (!regla) continue;
       // Una Offer suelta (fuera de un Product) no es un resultado enriquecido: lo que falte es aviso.
       const dentro = SOLO_DENTRO_DE[f];
-      const enProducto = !dentro || ancestros.some((a) => dentro.includes(a));
+      const enProducto = f === "LocalBusiness" ? !anidado : !dentro || ancestros.some((a) => dentro.includes(a));
       for (const campo of regla.obligatorios ?? []) {
         if (campo.split("|").every((c) => vacio(valor(nodo, c))))
           (enProducto ? errores : avisos).push(`${ruta} (${nombre}): falta "${campo.replace(/\|/g, '" o "')}", obligatorio para Google`);
       }
+      if (f === "LocalBusiness" && anidado) continue;
       for (const campo of regla.recomendados ?? []) {
         if (campo.split("|").every((c) => vacio(valor(nodo, c)))) avisos.push(`${ruta} (${nombre}): falta "${campo.replace(/\|/g, '" o "')}", recomendado por Google`);
       }
@@ -238,5 +253,5 @@ export function validarJsonLd(html) {
     }
   }
 
-  return { errores, avisos, tipos: [...tipos].sort() };
+  return { errores, avisos, tipos: [...tipos].sort(), ids: [...definidos.keys()] };
 }
