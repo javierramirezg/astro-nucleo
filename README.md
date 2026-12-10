@@ -75,6 +75,7 @@ Opciones:
 - `brief`: el objeto o la ruta al brief; por defecto, `brand/brief.json`.
 - `llms`: el módulo con las secciones de `llms.txt`.
 - `sitemapFiltro`: un filtro extra para el sitemap.
+- `sitemapHreflang`: añade al sitemap las alternativas de idioma. Solo si las traducciones tienen la misma ruta con el prefijo del idioma (`/blog/x/` ↔ `/en/blog/x/`), porque el sitemap las empareja por la ruta. Por defecto no: el hreflang ya va en el HTML de cada página.
 
 ### 3. `brand/brief.json`
 
@@ -82,6 +83,7 @@ Copia `brief.example.json` y rellénalo:
 
 - **Textos visibles:** van en `{ "es": "…", "en": "…" }`. El inglés solo es obligatorio si `idiomas` lo incluye. El primer idioma de la lista es el de por defecto y va sin prefijo en la URL.
 - **Nombres:** `business.name` es el **nombre comercial** (schema.org `name`). `business.legal_name` es la **razón social** (`legalName`).
+- **`business.schema_id`:** el fragmento del `@id` del negocio en el JSON-LD (`https://dominio/#negocio` por defecto). Una web que ya publicaba otro (`#clinica`) lo conserva aquí.
 - **Formularios:** `forms.kinds` declara los tipos de formulario de la web, cada uno con su `subject` y su `sensible`.
 - **`sector`:** bloque libre de cada plantilla, para especialidades, carta, reservas…
 
@@ -137,7 +139,7 @@ Las props de `BaseNucleo` son:
 - **Página:** `lang`, `title` (se le añade « | Nombre» si no lo lleva), `description` y `alternates` (las rutas en cada idioma).
 - **Imagen para compartir:** `image` (importada o ruta; por defecto `/og.jpg`) e `imageAlt`.
 - **Metadatos:** `ogType`, `noindex`, `schema` (nodos de la página), `pageType` y `negocioExtra` (lo que el sector añade al nodo del negocio).
-- **Otras:** `urlCookies`, `htmlClass` y `class`.
+- **Otras:** `urlCookies`, `clasesCookies` (clases que sustituyen a las del aviso de cookies: `panel`, `titulo`, `texto`, `enlace`, `opciones`, `boton` y `configurar`), `htmlClass` y `class`.
 
 Tiene tres slots: `head`, `cabecera` y `pie`. El contenido va en el slot por defecto, dentro de `<main id="contenido">`.
 
@@ -146,7 +148,7 @@ Otros componentes:
 - `SeoHead`, `JsonLd`, `Analytics` y `CookieConsent`, por si una web monta su propio `<head>`;
 - `forms/Field` y `forms/FormMessages`.
 
-Todos usan solo tokens semánticos y aceptan `class`.
+Todos usan solo tokens semánticos y aceptan `class`. `CookieConsent` acepta además `clases`, para darle la forma de la web (esquinas, botones, tipografía) sin perder los tokens de color.
 
 ### 6. Librerías
 
