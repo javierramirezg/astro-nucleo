@@ -144,7 +144,7 @@ export function verificarDist(dist, brief) {
       const src = (m[1] ?? "").split("?")[0] ?? "";
       if (!src.startsWith("//") && !fs.existsSync(path.join(dist, decodeURI(src)))) errores.push(`${ruta} — imagen inexistente: ${src}`);
     }
-    for (const m of html.matchAll(/<img((?:(?!>)[\s\S])*)>/g)) if (!/\balt=/.test(m[1] ?? "")) avisos.push(`${ruta} — <img> sin atributo alt`);
+    for (const m of html.matchAll(/<img((?:(?!>)[\s\S])*)>/g)) if (!/(?:^|\s)alt(?:\s*=|\s|\/|$)/.test(m[1] ?? "")) avisos.push(`${ruta} — <img> sin atributo alt`);
 
     if (es404) continue;
 

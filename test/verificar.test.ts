@@ -112,6 +112,11 @@ describe("nucleo verificar", () => {
     assert.ok(r.errores.includes("robots.txt bloquea todo el sitio en producción"));
   });
 
+  it("<img> sin alt es un aviso; alt vacío (también como «alt» a secas, como lo escribe Astro 7) no", () => {
+    const r = verificarDist(dist({ "/": { body: '<img src="/og.jpg" alt><img src="/og.jpg" alt="" class="x"><img src="/og.jpg" data-alt="x">' } }, { "og.jpg": "x" }), brief);
+    assert.equal(r.avisos.filter((a) => a.includes("sin atributo alt")).length, 1);
+  });
+
   it("detecta enlaces internos rotos y recursos que faltan", () => {
     const r = verificarDist(dist({ "/": { body: '<a href="/no-existe/">x</a><a href="/">y</a><img src="/falta.png" alt="">' } }), brief);
     assert.ok(r.errores.includes("enlace roto: /no-existe/ (en 1 página)"));
