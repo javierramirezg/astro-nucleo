@@ -94,7 +94,7 @@ const business = z.object({
   price_range: z.string().optional(),
   founded: z.string().optional(),
   contact: z.object({
-    email: z.email(),
+    email: z.email("Email no válido."),
     phone: z.string().min(6),
     phone_display: z.string().optional(),
     /** Solo dígitos con prefijo de país, para wa.me. */
