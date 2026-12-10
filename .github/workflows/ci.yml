@@ -54,7 +54,8 @@ jobs:
           rsync -a --exclude node_modules --exclude dist --exclude .astro fixture/ "$RUNNER_TEMP/real/web/"
           cd "$RUNNER_TEMP/real/web"
           node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json"));const t=fs.readdirSync("..").find(f=>f.endsWith(".tgz"));p.dependencies["@miwebpymes/nucleo"]="file:../"+t;fs.writeFileSync("package.json",JSON.stringify(p,null,2))'
-          printf 'onlyBuiltDependencies:\n  - esbuild\n  - sharp\n' > pnpm-workspace.yaml
+          # Como en las webs: sin versiones de menos de 3 días (una recién publicada puede romper el build).
+          printf 'onlyBuiltDependencies:\n  - esbuild\n  - sharp\nminimumReleaseAge: 4320\n' > pnpm-workspace.yaml
           pnpm install --no-frozen-lockfile
       - name: Build y verificación
         working-directory: ${{ runner.temp }}/real/web
