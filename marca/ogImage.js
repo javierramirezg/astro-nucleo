@@ -6,16 +6,22 @@
  * peor todavía. Se genera con la paleta, la forma y los datos del cliente, así
  * que siempre corresponde al sitio que representa.
  *
- * El diseño no depende de una tipografía concreta: el peso visual lo llevan el
- * bloque de marca, el color y la composición. Así el resultado es correcto
- * aunque la fuente del brief no esté instalada en la máquina que construye.
+ * Tipografía: el texto se dibuja como trazos (`<path>`) con el archivo de la
+ * fuente del brief (ver `fuentes.js`), así que sale igual en cualquier máquina
+ * sin instalar nada. Si la fuente no se puede obtener, cae a `<text>` con una
+ * cascada de sustitutas; el diseño aguanta porque el peso visual lo llevan el
+ * bloque de marca, el color y la composición.
  */
 
-import { execFileSync } from "child_process";
+import { cargarFuente } from "./fuentes.js";
 
 /** Dimensiones canónicas de una tarjeta Open Graph. */
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
+
+/** Pesos con los que se dibuja la tarjeta (se usa el disponible más cercano). */
+const PESO_TITULOS = 700;
+const PESO_TEXTO = 400;
 
 /** Escapa lo que XML no admite dentro de un nodo de texto. */
 const esc = (text) =>
@@ -26,36 +32,7 @@ const esc = (text) =>
     .replace(/"/g, "&quot;");
 
 /**
- * Familias instaladas en el sistema, en minúsculas.
- *
- * Se consulta una sola vez. Si `fc-list` no existe (Windows, contenedores
- * mínimos) se devuelve un conjunto vacío y todo cae al fallback genérico, que
- * es exactamente el comportamiento deseado.
- */
-let installedFonts;
-function systemFonts() {
-  if (installedFonts) return installedFonts;
-  try {
-    const out = execFileSync("fc-list", [":", "family"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-      timeout: 4000,
-    });
-    installedFonts = new Set(
-      out
-        .split("\n")
-        .flatMap((line) => line.split(","))
-        .map((name) => name.trim().toLowerCase())
-        .filter(Boolean),
-    );
-  } catch {
-    installedFonts = new Set();
-  }
-  return installedFonts;
-}
-
-/**
- * Cascada de fuentes para el SVG.
+ * Cascada de fuentes para el `<text>` de reserva.
  * La de marca va primera; detrás, familias que existen en casi cualquier
  * sistema, para que el texto nunca se renderice con la de último recurso.
  */
@@ -68,24 +45,38 @@ function fontStack(family, fallbacks = []) {
 }
 
 /**
- * Ancho medio de un carácter como fracción del tamaño de fuente.
- *
- * Sin cargar el archivo de fuente y sumar anchos de glifo no hay medida exacta,
- * y para un titular de dos líneas esa maquinaria no compensa. El valor es
- * deliberadamente generoso: pasarse de ancho deja una línea cortada por el
- * borde del lienzo, mientras que quedarse corto solo deja algo más de aire.
+ * Ancho medio de un carácter como fracción del tamaño de fuente, para cuando
+ * no hay archivo de fuente con el que medir. Deliberadamente generoso: pasarse
+ * de ancho deja una línea cortada por el borde, quedarse corto solo da aire.
  */
 const CHAR_WIDTH_RATIO = 0.6;
 
-/** Parte un texto en líneas que quepan en `maxChars`. */
+/** Medida aproximada (sin fuente). */
+const medirAprox = (text, size) => String(text).length * size * CHAR_WIDTH_RATIO;
+
+/** ¿Tiene la fuente glifo para todos los caracteres? (el TTF es solo latino) */
+function cubre(font, text) {
+  if (!font) return false;
+  return [...String(text)].every((c) => /\s/.test(c) || font.charToGlyphIndex(c) > 0);
+}
+
+/** Medida exacta con la fuente si la cubre; si no, la aproximada. */
+const medidor = (font) => (text, size) => (cubre(font, text) ? font.getAdvanceWidth(String(text), size) : medirAprox(text, size));
+
+/** Parte un texto en líneas que quepan en `maxChars` (medida por caracteres). */
 function wrap(text, maxChars, maxLines) {
+  return wrapAncho(text, maxChars, maxLines, (s) => s.length);
+}
+
+/** Parte un texto en líneas que no pasen de `maxWidth` según `medir`. */
+function wrapAncho(text, maxWidth, maxLines, medir) {
   const words = String(text).split(/\s+/).filter(Boolean);
   const lines = [];
   let current = "";
 
   for (const word of words) {
     const candidate = current ? `${current} ${word}` : word;
-    if (candidate.length <= maxChars) {
+    if (medir(candidate) <= maxWidth) {
       current = candidate;
     } else {
       if (current) lines.push(current);
@@ -99,7 +90,7 @@ function wrap(text, maxChars, maxLines) {
   }
 
   // Una palabra sola más larga que la línea desbordaría igualmente.
-  const overflow = lines.some((line) => line.length > maxChars);
+  const overflow = lines.some((line) => medir(line) > maxWidth);
   return { lines, overflow };
 }
 
@@ -109,20 +100,22 @@ function wrap(text, maxChars, maxLines) {
  * Un claim de cuatro palabras merece ocupar la tarjeta entera; uno de quince
  * necesita bajar de cuerpo. Elegir un tamaño fijo obliga a que uno de los dos
  * casos salga mal.
+ *
+ * @param {(text: string, size: number) => number} [medir] ancho en px; por defecto, aproximado.
  */
-function fitText(text, availableWidth, maxLines, sizes) {
+function fitText(text, availableWidth, maxLines, sizes, medir = medirAprox) {
   for (const size of sizes) {
-    const maxChars = Math.floor(availableWidth / (size * CHAR_WIDTH_RATIO));
-    const { lines, overflow } = wrap(text, maxChars, maxLines);
+    const { lines, overflow } = wrapAncho(text, availableWidth, maxLines, (s) => medir(s, size));
     if (!overflow) return { lines, size };
   }
 
   // Ni con el cuerpo más pequeño entra: se recorta antes que desbordar.
   const size = sizes[sizes.length - 1];
-  const maxChars = Math.floor(availableWidth / (size * CHAR_WIDTH_RATIO));
-  const { lines } = wrap(text, maxChars, maxLines);
+  const { lines } = wrapAncho(text, availableWidth, maxLines, (s) => medir(s, size));
   if (lines.length) {
-    lines[lines.length - 1] = lines[lines.length - 1].slice(0, maxChars - 1).trimEnd() + "…";
+    let last = lines[lines.length - 1];
+    while (last.length > 1 && medir(`${last}…`, size) > availableWidth) last = last.slice(0, -1);
+    lines[lines.length - 1] = last.trimEnd() + "…";
   }
   return { lines, size };
 }
@@ -139,13 +132,53 @@ function initials(name) {
 }
 
 /**
+ * Un texto de la tarjeta: trazos con la fuente si la hay y cubre los
+ * caracteres; si no, `<text>` con la cascada de sustitutas.
+ *
+ * @param {object} o
+ * @param {any} o.font          fuente de opentype.js o null
+ * @param {string} o.stack      cascada CSS para el `<text>` de reserva
+ * @param {string} o.text
+ * @param {number} o.x
+ * @param {number} o.y          línea base, o centro vertical si `central`
+ * @param {number} o.size
+ * @param {string} o.fill
+ * @param {number} [o.weight]
+ * @param {boolean} [o.middle]  centrado horizontal en x
+ * @param {boolean} [o.central] centrado vertical en y
+ */
+function texto({ font, stack, text, x, y, size, fill, weight, middle = false, central = false }) {
+  if (cubre(font, text)) {
+    const ancho = font.getAdvanceWidth(text, size);
+    const x0 = middle ? x - ancho / 2 : x;
+    // Centro óptico: la mitad de la altura de las mayúsculas.
+    const cap = font.tables?.os2?.sCapHeight || font.ascender * 0.7;
+    const base = central ? y + (cap / font.unitsPerEm) * size / 2 : y;
+    const d = font.getPath(text, x0, base, size).toPathData(2);
+    return `<path fill="${fill}" d="${d}"/>`;
+  }
+  const attrs = [
+    `x="${x}"`,
+    `y="${y}"`,
+    `fill="${fill}"`,
+    `font-family="${esc(stack)}"`,
+    `font-size="${size}"`,
+    weight ? `font-weight="${weight}"` : "",
+    middle ? `text-anchor="middle"` : "",
+    central ? `dominant-baseline="central"` : "",
+  ].filter(Boolean);
+  return `<text ${attrs.join(" ")}>${esc(text)}</text>`;
+}
+
+/**
  * Construye el SVG de la tarjeta.
  *
  * @param {object} brief    Brand brief completo.
  * @param {object} palette  Paleta del modo claro ya derivada.
+ * @param {{titulos?: any, texto?: any}} [fuentes] Fuentes de opentype.js (o nada: `<text>`).
  * @returns {string} SVG listo para rasterizar.
  */
-export function buildOgSvg(brief, palette) {
+export function buildOgSvg(brief, palette, fuentes = {}) {
   const { brand } = brief;
   const fonts = brand.fonts;
   // Textos en el idioma por defecto de la web.
@@ -158,6 +191,8 @@ export function buildOgSvg(brief, palette) {
     domain: brief.business.domain,
   };
 
+  const fT = fuentes.titulos ?? null;
+  const fB = fuentes.texto ?? null;
   const headingStack = fontStack(fonts.headings.family, fonts.headings.fallbacks);
   const bodyStack = fontStack(fonts.body.family, fonts.body.fallbacks);
 
@@ -172,6 +207,7 @@ export function buildOgSvg(brief, palette) {
     OG_WIDTH - MARGIN * 2,
     3,
     [82, 72, 64, 56, 48, 42],
+    medidor(fT),
   );
   const claimLead = claimSize * 1.14;
 
@@ -187,7 +223,11 @@ export function buildOgSvg(brief, palette) {
     OG_WIDTH - MARGIN * 2 - markSize - 28,
     1,
     [36, 32, 28, 24],
+    medidor(fT),
   );
+
+  const strong = palette["on-surface-strong"];
+  const muted = palette["on-surface-muted"];
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}"
      viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}">
@@ -211,30 +251,19 @@ export function buildOgSvg(brief, palette) {
   <!-- Cabecera: bloque de marca + nombre -->
   <g transform="translate(${MARGIN}, 84)">
     <rect width="${markSize}" height="${markSize}" rx="${radius}" fill="${palette.brand}"/>
-    <text x="${markSize / 2}" y="${markSize / 2}" fill="${palette["on-brand"]}"
-          font-family="${esc(headingStack)}" font-size="46" font-weight="700"
-          text-anchor="middle" dominant-baseline="central">${esc(initials(business.name))}</text>
-
-    <text x="${markSize + 28}" y="${markSize / 2 - 12}" fill="${palette["on-surface-strong"]}"
-          font-family="${esc(headingStack)}" font-size="${nameSize}" font-weight="700"
-          dominant-baseline="central">${esc(nameLines[0] ?? business.name)}</text>
-    <text x="${markSize + 28}" y="${markSize / 2 + 24}" fill="${palette["on-surface-muted"]}"
-          font-family="${esc(bodyStack)}" font-size="24"
-          dominant-baseline="central">${esc(business.sector)}</text>
+    ${texto({ font: fT, stack: headingStack, text: initials(business.name), x: markSize / 2, y: markSize / 2, size: 46, fill: palette["on-brand"], weight: 700, middle: true, central: true })}
+    ${texto({ font: fT, stack: headingStack, text: nameLines[0] ?? business.name, x: markSize + 28, y: markSize / 2 - 12, size: nameSize, fill: strong, weight: 700, central: true })}
+    ${texto({ font: fB, stack: bodyStack, text: business.sector, x: markSize + 28, y: markSize / 2 + 24, size: 24, fill: muted, central: true })}
   </g>
 
   <!-- Claim -->
-  <g font-family="${esc(headingStack)}" font-size="${claimSize}" font-weight="700"
-     fill="${palette["on-surface-strong"]}">
 ${claimLines
-  .map((line, i) => `    <text x="80" y="${Math.round(claimTop + i * claimLead)}">${esc(line)}</text>`)
+  .map((line, i) => `  ${texto({ font: fT, stack: headingStack, text: line, x: MARGIN, y: Math.round(claimTop + i * claimLead), size: claimSize, fill: strong, weight: 700 })}`)
   .join("\n")}
-  </g>
 
   <!-- Pie: filete de marca + dominio -->
   <rect x="${MARGIN}" y="${OG_HEIGHT - 96}" width="72" height="6" rx="3" fill="${palette.accent}"/>
-  <text x="${MARGIN}" y="${OG_HEIGHT - 54}" fill="${palette["on-surface-muted"]}"
-        font-family="${esc(bodyStack)}" font-size="26">${esc(domain)}</text>
+  ${texto({ font: fB, stack: bodyStack, text: domain, x: MARGIN, y: OG_HEIGHT - 54, size: 26, fill: muted })}
 </svg>
 `.trim();
 }
@@ -249,7 +278,12 @@ ${claimLines
  */
 export async function renderOgImage(brief, palette) {
   const { default: sharp } = await import("sharp");
-  const svg = buildOgSvg(brief, palette);
+  const fonts = brief.brand.fonts;
+  const [titulos, cuerpo] = await Promise.all([
+    cargarFuente(fonts.headings.family, PESO_TITULOS),
+    cargarFuente(fonts.body.family, PESO_TEXTO),
+  ]);
+  const svg = buildOgSvg(brief, palette, { titulos: titulos.fuente, texto: cuerpo.fuente });
 
   const buffer = await sharp(Buffer.from(svg), { density: 144 })
     .resize(OG_WIDTH, OG_HEIGHT, { fit: "cover" })
@@ -257,17 +291,19 @@ export async function renderOgImage(brief, palette) {
     .jpeg({ quality: 82, mozjpeg: true })
     .toBuffer();
 
-  const fonts = brief.brand.fonts;
-  const missing = [fonts.headings.family, fonts.body.family].filter(
-    (family) => !systemFonts().has(family.toLowerCase()),
-  );
+  const fallos = [
+    [fonts.headings.family, titulos],
+    [fonts.body.family, cuerpo],
+  ].filter(([, r]) => !r.fuente);
+  const unicos = [...new Map(fallos.map(([f, r]) => [f, r.motivo])).entries()];
 
   return {
     buffer,
-    note: missing.length
-      ? `La imagen OG se generó con tipografía sustituta: ${missing.join(", ")} no está instalada ` +
-        "en esta máquina. El diseño no depende de ella, pero para una tarjeta con la tipografía " +
-        "exacta, instala la fuente o aporta brand.assets.og_image."
+    note: unicos.length
+      ? `La imagen OG se generó con tipografía sustituta: no se pudo obtener ${unicos
+          .map(([f, m]) => `${f} (${m})`)
+          .join(", ")} de Fontsource. El diseño no depende de ella; para la tipografía exacta, ` +
+        "vuelve a ejecutar `pnpm marca` con conexión o aporta brand.assets.og_image."
       : undefined,
   };
 }

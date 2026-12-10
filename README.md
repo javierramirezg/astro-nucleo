@@ -190,7 +190,7 @@ El núcleo escribe la cabecera, los datos clave (qué es, dirección, horario, c
 
 | Comando | Qué hace |
 |---|---|
-| `nucleo marca` | Genera desde el brief `src/styles/marca.css`, `public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `og.jpg` y `site.webmanifest`. Usa el logo, favicon u OG del cliente si están en `brand.assets`. |
+| `nucleo marca` | Genera desde el brief `src/styles/marca.css`, `public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `og.jpg` y `site.webmanifest`. Usa el logo, favicon u OG del cliente si están en `brand.assets`. El texto de `og.jpg` se dibuja en trazos con la fuente real del brief, que se baja una vez de [Fontsource](https://fontsource.org) a `~/.cache/miwebpymes-nucleo-fuentes` (o `$NUCLEO_FUENTES_DIR`): sale igual en cualquier máquina sin instalar fuentes. Sin red o con una fuente que Fontsource no tiene, usa sustitutas y lo avisa. |
 | `nucleo marca --check` | Falla si algo de lo generado falta o está desfasado. |
 | `nucleo vercel [--check]` | Genera `vercel.json` (ver abajo). |
 | `nucleo verificar [--strict]` | Revisa `dist/` (ver abajo). Con `--strict`, sale con error si encuentra fallos. |

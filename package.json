@@ -1,6 +1,6 @@
 {
   "name": "@miwebpymes/nucleo",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Núcleo compartido de las webs Astro de MiWebPymes: head SEO, JSON-LD, cookies y Consent Mode, formularios, robots/llms/sitemap, motor de marca, cabeceras, verificación y QA.",
   "license": "UNLICENSED",
   "private": true,
@@ -60,6 +60,7 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.7",
+    "opentype.js": "2.0.0",
     "sharp": "0.35.6"
   },
   "devDependencies": {

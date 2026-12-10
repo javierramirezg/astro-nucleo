@@ -14,9 +14,9 @@ jobs:
     name: Pruebas, tipos y fixture
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -40,9 +40,9 @@ jobs:
     name: Instalado como dependencia (node_modules real)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       # Las webs reciben el núcleo como fuente dentro de node_modules (git), no enlazado:
@@ -65,15 +65,15 @@ jobs:
     name: nucleo qa en el fixture (rápido) y prueba con roturas
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Caché de las herramientas de QA (cli/qa/herramientas) y del Chromium de playwright.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/miwebpymes-nucleo-qa
@@ -88,7 +88,7 @@ jobs:
       - name: "QA con roturas a propósito (@id, enlace y contraste)"
         run: pnpm test:qa
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: informe-qa-fixture
           path: fixture/qa/

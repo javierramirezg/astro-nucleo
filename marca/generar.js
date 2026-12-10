@@ -20,7 +20,7 @@ import { auditPalette, derivePalette, deriveShape, deriveTypeScale } from "./tok
 import { buildIco, initials, renderOgImage, renderPng } from "./ogImage.js";
 
 /** Versión del generador: si cambia la salida para un mismo brief, se sube. */
-export const VERSION_GENERADOR = 1;
+export const VERSION_GENERADOR = 2;
 
 export const SALIDAS = {
   css: "src/styles/marca.css",
