@@ -15,7 +15,7 @@
  * En `astro:config:setup`:
  *  - lee y valida brand/brief.json (falla con un error legible);
  *  - fija site, trailingSlash, build, compressHTML, i18n y fuentes desde el brief;
- *  - añade el sitemap (con alternativas de idioma);
+ *  - añade el sitemap (con alternativas de idioma solo si se pide: `sitemapHreflang`);
  *  - inyecta /robots.txt, /llms.txt y /llms-full.txt;
  *  - crea los módulos virtuales `virtual:nucleo/config`, `virtual:nucleo/formularios`
  *    y `virtual:nucleo/llms` que usan los componentes.
@@ -37,6 +37,10 @@ import { parsearBrief } from "./brief/schema.mjs";
  * @property {unknown} [brief] El brief (objeto importado del JSON) o su ruta desde la raíz. Por defecto "brand/brief.json".
  * @property {string} [llms] Módulo de la web con las secciones de llms.txt (p. ej. "./src/llms.ts").
  * @property {(url: string) => boolean} [sitemapFiltro] Filtro extra del sitemap (true = incluir).
+ * @property {boolean} [sitemapHreflang] Añade al sitemap las alternativas de idioma (xhtml:link).
+ *   Solo sirve si las páginas traducidas tienen la misma ruta con el prefijo del idioma
+ *   (/blog/x/ ↔ /en/blog/x/): el sitemap las empareja por la ruta, no por el contenido.
+ *   Por defecto no: el hreflang va en el HTML de cada página, completo y recíproco.
  */
 
 const NOMBRE = "@miwebpymes/nucleo";
@@ -166,7 +170,7 @@ export default function nucleo(opciones = {}) {
                 const ruta = new URL(url).pathname;
                 return !fuera.has(ruta) && (opciones.sitemapFiltro?.(url) ?? true);
               },
-              ...(multi
+              ...(multi && opciones.sitemapHreflang
                 ? { i18n: { defaultLocale: porDefecto, locales: Object.fromEntries(idiomas.map((l) => [l, HTML_LANG[l]])) } }
                 : {}),
             }),

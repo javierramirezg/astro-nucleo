@@ -40,4 +40,11 @@ export type OpcionesNucleo = {
      * Filtro extra del sitemap (true = incluir).
      */
     sitemapFiltro?: ((url: string) => boolean) | undefined;
+    /**
+     * Añade al sitemap las alternativas de idioma (xhtml:link).
+     * Solo sirve si las páginas traducidas tienen la misma ruta con el prefijo del idioma
+     * (/blog/x/ ↔ /en/blog/x/): el sitemap las empareja por la ruta, no por el contenido.
+     * Por defecto no: el hreflang va en el HTML de cada página, completo y recíproco.
+     */
+    sitemapHreflang?: boolean | undefined;
 };
