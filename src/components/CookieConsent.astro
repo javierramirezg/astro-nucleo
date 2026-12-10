@@ -7,18 +7,26 @@
  * La clave y la versión de lo guardado están en lib/consent.ts.
  *
  * Solo usa tokens semánticos (bg-surface-raised, text-on-surface, border-line…);
- * `class` añade o cambia clases del panel.
+ * `class` añade clases al panel. Para que el aviso tenga la forma de la web (esquinas,
+ * botones, tipografía), `clases` sustituye las clases de cada pieza:
+ *
+ *   <CookieConsent lang="es" clases={{ boton: "boton boton-linea", panel: "fixed … rounded-none" }} />
  */
 import { brief } from "virtual:nucleo/config";
 import type { Lang } from "../lib/i18n.ts";
+
+/** Piezas del aviso cuyas clases se pueden sustituir. */
+export type ClasesCookies = Partial<Record<"panel" | "titulo" | "texto" | "enlace" | "opciones" | "boton" | "configurar", string>>;
 
 interface Props {
   lang: Lang;
   /** Ruta de la política de cookies. */
   urlCookies?: string;
   class?: string;
+  /** Clases que sustituyen a las del núcleo en cada pieza (las que falten se quedan como están). */
+  clases?: ClasesCookies;
 }
-const { lang, urlCookies, class: cls } = Astro.props;
+const { lang, urlCookies, class: cls, clases = {} } = Astro.props;
 // Con GTM hay cookies que pedir; en la demo se enseña igualmente el aviso.
 const enabled = Boolean(brief.integrations.gtm_id) || brief.demo.enabled;
 const txt =
@@ -53,8 +61,18 @@ const txt =
         ads: "Advertising",
         adsInfo: "Measure and personalise the ads you see on other sites.",
       };
-const boton =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-on-surface-strong transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const c = {
+  panel:
+    "fixed inset-x-3 bottom-3 z-[60] max-w-md rounded-lg border border-line bg-surface-raised p-5 text-on-surface shadow-lg sm:bottom-5 sm:left-5",
+  titulo: "font-heading text-xl text-on-surface-strong",
+  texto: "mt-2 text-sm leading-relaxed",
+  enlace: "text-brand-ink underline",
+  opciones: "mt-4 space-y-3 text-sm",
+  boton:
+    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-on-surface-strong transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  configurar: "cursor-pointer text-sm text-on-surface underline",
+  ...clases,
+};
 ---
 
 {
@@ -62,24 +80,21 @@ const boton =
     <section
       id="cookies"
       aria-labelledby="cookies-titulo"
-      class:list={[
-        "fixed inset-x-3 bottom-3 z-[60] max-w-md rounded-lg border border-line bg-surface-raised p-5 text-on-surface shadow-lg sm:bottom-5 sm:left-5",
-        cls,
-      ]}
+      class:list={[c.panel, cls]}
       hidden
     >
-      <h2 id="cookies-titulo" class="font-heading text-xl text-on-surface-strong">
+      <h2 id="cookies-titulo" class={c.titulo}>
         {txt.title}
       </h2>
-      <p class="mt-2 text-sm leading-relaxed">
+      <p class={c.texto}>
         {txt.body}{" "}
         {urlCookies && (
-          <a href={urlCookies} class="text-brand-ink underline">
+          <a href={urlCookies} class={c.enlace}>
             {txt.more}
           </a>
         )}
       </p>
-      <fieldset data-cookie-panel class="mt-4 space-y-3 text-sm" hidden>
+      <fieldset data-cookie-panel class={c.opciones} hidden>
         <legend class="sr-only">{txt.settings}</legend>
         <label class="flex items-start gap-3">
           <input type="checkbox" checked disabled class="mt-1 size-4 accent-brand" />
@@ -99,18 +114,18 @@ const boton =
             <strong class="text-on-surface-strong">{txt.ads}</strong>. {txt.adsInfo}
           </span>
         </label>
-        <button type="button" data-consent="save" class:list={[boton, "w-full"]}>
+        <button type="button" data-consent="save" class:list={[c.boton, "w-full"]}>
           {txt.save}
         </button>
       </fieldset>
       <div class="mt-4 grid grid-cols-2 gap-3">
-        <button type="button" data-consent="all" class={boton}>
+        <button type="button" data-consent="all" class={c.boton}>
           {txt.accept}
         </button>
-        <button type="button" data-consent="none" class={boton}>
+        <button type="button" data-consent="none" class={c.boton}>
           {txt.reject}
         </button>
-        <button type="button" data-consent="settings" aria-expanded="false" class="col-span-2 cursor-pointer text-sm text-on-surface underline">
+        <button type="button" data-consent="settings" aria-expanded="false" class:list={["col-span-2", c.configurar]}>
           {txt.settings}
         </button>
       </div>

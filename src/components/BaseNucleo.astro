@@ -22,7 +22,7 @@ import { brief } from "virtual:nucleo/config";
 import SeoHead from "./SeoHead.astro";
 import JsonLd from "./JsonLd.astro";
 import Analytics from "./Analytics.astro";
-import CookieConsent from "./CookieConsent.astro";
+import CookieConsent, { type ClasesCookies } from "./CookieConsent.astro";
 import { LOCALES, UI_NUCLEO, type Lang } from "../lib/i18n.ts";
 import { abs } from "../lib/url.ts";
 import { esquema, type Node } from "../lib/schema.ts";
@@ -48,6 +48,8 @@ export interface Props {
   negocioExtra?: Node;
   /** Ruta de la política de cookies (enlace del aviso). */
   urlCookies?: string;
+  /** Clases que sustituyen a las del aviso de cookies (ver CookieConsent). */
+  clasesCookies?: ClasesCookies;
   /** Clases del <html> (p. ej. "dark") y del <body>. */
   htmlClass?: string;
   class?: string;
@@ -66,6 +68,7 @@ const {
   pageType = "WebPage",
   negocioExtra,
   urlCookies,
+  clasesCookies,
   htmlClass,
   class: bodyClass,
 } = Astro.props;
@@ -128,6 +131,6 @@ const grafo = grafoPagina(esquema, {
       <slot />
     </main>
     <slot name="pie" />
-    <CookieConsent lang={lang} urlCookies={urlCookies} />
+    <CookieConsent lang={lang} urlCookies={urlCookies} clases={clasesCookies} />
   </body>
 </html>
