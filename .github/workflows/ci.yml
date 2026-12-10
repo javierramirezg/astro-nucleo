@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  nucleo:
+    name: Pruebas, tipos y fixture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Tipos (TypeScript estricto)
+        run: pnpm check
+      - name: Declaraciones .d.mts al día
+        run: pnpm tipos && git diff --exit-code -- src
+      - name: Pruebas (node:test)
+        run: pnpm test
+
+      - name: "fixture: astro check, marca --check y vercel --check"
+        run: pnpm --filter nucleo-fixture check
+      - name: "fixture: build"
+        run: pnpm fixture:build
+      - name: "fixture: nucleo verificar --strict"
+        run: pnpm fixture:verificar
+
+  instalacion:
+    name: Instalado como dependencia (node_modules real)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      # Las webs reciben el núcleo como fuente dentro de node_modules (git), no enlazado:
+      # esto comprueba que Node y Vite lo cargan igual que en una web real.
+      - name: Empaquetar el núcleo y montar el fixture fuera del espacio de trabajo
+        run: |
+          mkdir -p "$RUNNER_TEMP/real"
+          pnpm pack --pack-destination "$RUNNER_TEMP/real"
+          rsync -a --exclude node_modules --exclude dist --exclude .astro fixture/ "$RUNNER_TEMP/real/web/"
+          cd "$RUNNER_TEMP/real/web"
+          node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json"));const t=fs.readdirSync("..").find(f=>f.endsWith(".tgz"));p.dependencies["@miwebpymes/nucleo"]="file:../"+t;fs.writeFileSync("package.json",JSON.stringify(p,null,2))'
+          printf 'onlyBuiltDependencies:\n  - esbuild\n  - sharp\n' > pnpm-workspace.yaml
+          pnpm install --no-frozen-lockfile
+      - name: Build y verificación
+        working-directory: ${{ runner.temp }}/real/web
+        run: pnpm check && pnpm build && pnpm verificar
