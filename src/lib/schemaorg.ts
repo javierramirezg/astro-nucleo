@@ -14,7 +14,7 @@ export type Node = Record<string, unknown>;
 export function crearSchema(brief: Brief) {
   const b = brief.business;
   const url = (ruta: string) => abs(ruta, b.domain);
-  const ids = { negocio: url("/#negocio"), web: url("/#web"), logo: url("/#logo") };
+  const ids = { negocio: url(`/#${b.schema_id}`), web: url("/#web"), logo: url("/#logo") };
   const inicio = (lang: Lang) => url(lang === brief.idiomas[0] ? "/" : `/${lang}/`);
 
   const direccion = (l: Brief["business"]["locations"][number]) => ({

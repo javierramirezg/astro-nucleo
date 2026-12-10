@@ -53,6 +53,7 @@ export const briefSchema: z.ZodObject<{
         legal_name: z.ZodString;
         domain: z.ZodPipe<z.ZodURL, z.ZodTransform<string, string>>;
         schema_type: z.ZodDefault<z.ZodString>;
+        schema_id: z.ZodDefault<z.ZodString>;
         sector: z.ZodObject<{
             es: z.ZodString;
             en: z.ZodOptional<z.ZodString>;

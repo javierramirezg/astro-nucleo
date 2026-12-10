@@ -88,6 +88,14 @@ const business = z.object({
     .string()
     .regex(/^[A-Z][A-Za-z]+$/, "Tipo schema.org no válido (p. ej. LocalBusiness).")
     .default("LocalBusiness"),
+  /**
+   * Fragmento del @id del negocio en el JSON-LD (https://dominio/#<schema_id>).
+   * Una web que ya publicaba otro @id (p. ej. "clinica") lo conserva aquí.
+   */
+  schema_id: z
+    .string()
+    .regex(/^[a-z][a-z0-9-]*$/, "schema_id no válido (minúsculas, números y -).")
+    .default("negocio"),
   sector: texto,
   claim: texto,
   description: texto,

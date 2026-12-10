@@ -16,6 +16,15 @@ describe("schema.org", () => {
     assert.deepEqual(n["@type"], ["MedicalClinic", "LocalBusiness"]);
   });
 
+  it("el @id del negocio es #negocio salvo que el brief diga otro (schema_id)", () => {
+    assert.equal(crearSchema(brief).ids.negocio, "https://fisio-brisa.example/#negocio");
+    const otro = parsearBrief({ ...ejemplo(), business: { ...ejemplo().business, schema_id: "clinica" } });
+    const s = crearSchema(otro);
+    assert.equal(s.ids.negocio, "https://fisio-brisa.example/#clinica");
+    assert.equal(s.negocioNode("es")["@id"], "https://fisio-brisa.example/#clinica");
+    assert.equal(s.websiteNode("es").publisher && (s.websiteNode("es").publisher as { "@id": string })["@id"], "https://fisio-brisa.example/#clinica");
+  });
+
   it("negocioNode acepta las propiedades del sector", () => {
     const n = crearSchema(brief).negocioNode("en", { medicalSpecialty: ["Physiotherapy"] });
     assert.deepEqual(n.medicalSpecialty, ["Physiotherapy"]);
