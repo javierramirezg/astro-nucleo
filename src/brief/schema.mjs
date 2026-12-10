@@ -12,7 +12,7 @@
  * Los tipos públicos están en `schema.d.mts`, generado con `pnpm tipos`.
  *
  * Convenciones:
- *  - `name` es el nombre comercial ("Nácar"); `legal_name`, la razón social.
+ *  - `name` es el nombre comercial ("Brisa"); `legal_name`, la razón social.
  *  - Los textos visibles van en `{ es, en }`. `en` solo es obligatorio si la web
  *    declara el inglés en `idiomas`.
  */

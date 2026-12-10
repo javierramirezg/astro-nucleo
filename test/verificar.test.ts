@@ -132,9 +132,9 @@ describe("nucleo vercel", () => {
   });
 
   it("la CSP incluye GTM, GA, Web3Forms, Supabase y los hosts extra", () => {
-    const b = parsearBrief({ ...ejemplo(), csp: { extra_hosts: ["widget.colmena.example"] }, forms: { ...ejemplo().forms, supabase: { url: "https://abc.supabase.co", anon_key: "x" } } });
+    const b = parsearBrief({ ...ejemplo(), csp: { extra_hosts: ["widget.reservas.example"] }, forms: { ...ejemplo().forms, supabase: { url: "https://abc.supabase.co", anon_key: "x" } } });
     const csp = construirCsp(b);
-    for (const o of ["https://www.googletagmanager.com", "https://*.google-analytics.com", "https://api.web3forms.com", "https://abc.supabase.co", "https://widget.colmena.example"])
+    for (const o of ["https://www.googletagmanager.com", "https://*.google-analytics.com", "https://api.web3forms.com", "https://abc.supabase.co", "https://widget.reservas.example"])
       assert.ok(csp.includes(o), o);
     assert.match(csp, /object-src 'none'/);
   });
